@@ -1,109 +1,190 @@
-<a href="https://demo-nextjs-with-supabase.vercel.app/">
-  <img alt="Next.js and Supabase Starter Kit - the fastest way to build apps with Next.js and Supabase" src="https://demo-nextjs-with-supabase.vercel.app/opengraph-image.png">
-  <h1 align="center">Next.js and Supabase Starter Kit</h1>
-</a>
+# Tanera
 
-<p align="center">
- The fastest way to build apps with Next.js and Supabase
-</p>
+Aplikasi Next.js (App Router) + Supabase dengan autentikasi berbasis cookie, Tailwind CSS, dan komponen shadcn/ui.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#demo"><strong>Demo</strong></a> ·
-  <a href="#deploy-to-vercel"><strong>Deploy to Vercel</strong></a> ·
-  <a href="#clone-and-run-locally"><strong>Clone and run locally</strong></a> ·
-  <a href="#feedback-and-issues"><strong>Feedback and issues</strong></a>
-  <a href="#more-supabase-examples"><strong>More Examples</strong></a>
-</p>
-<br/>
+## Tech Stack
 
-## Features
+| Bagian | Teknologi |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Turbopack, Cache Components) |
+| Auth | Supabase Auth via `@supabase/ssr` (session tersimpan di cookie) |
+| Database | Supabase Postgres |
+| Styling | Tailwind CSS 3 + shadcn/ui |
+| Runtime | React 19, TypeScript |
 
-- Works across the entire [Next.js](https://nextjs.org) stack
-  - App Router
-  - Pages Router
-  - Proxy
-  - Client
-  - Server
-  - It just works!
-- supabase-ssr. A package to configure Supabase Auth to use cookies
-- Password-based authentication block installed via the [Supabase UI Library](https://supabase.com/ui/docs/nextjs/password-based-auth)
-- Styling with [Tailwind CSS](https://tailwindcss.com)
-- Components with [shadcn/ui](https://ui.shadcn.com/)
-- Optional deployment with [Supabase Vercel Integration and Vercel deploy](#deploy-your-own)
-  - Environment variables automatically assigned to Vercel project
+---
 
-## Demo
+## Prasyarat
 
-You can view a fully working demo at [demo-nextjs-with-supabase.vercel.app](https://demo-nextjs-with-supabase.vercel.app/).
+Pastikan versi berikut sudah terinstall:
 
-## Deploy to Vercel
+- [Node.js](https://nodejs.org) **20.9+** (disarankan 22 LTS)
+- [npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm) (ikut terinstall bersama Node.js)
+- Akun dan project di [Supabase](https://supabase.com/dashboard)
 
-Vercel deployment will guide you through creating a Supabase account and project.
+Cek versi:
 
-After installation of the Supabase integration, all relevant environment variables will be assigned to the project so the deployment is fully functioning.
+```bash
+node -v
+npm -v
+```
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&project-name=nextjs-with-supabase&repository-name=nextjs-with-supabase&demo-title=nextjs-with-supabase&demo-description=This+starter+configures+Supabase+Auth+to+use+cookies%2C+making+the+user%27s+session+available+throughout+the+entire+Next.js+app+-+Client+Components%2C+Server+Components%2C+Route+Handlers%2C+Server+Actions+and+Middleware.&demo-url=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2F&external-id=https%3A%2F%2Fgithub.com%2Fvercel%2Fnext.js%2Ftree%2Fcanary%2Fexamples%2Fwith-supabase&demo-image=https%3A%2F%2Fdemo-nextjs-with-supabase.vercel.app%2Fopengraph-image.png)
+---
 
-The above will also clone the Starter kit to your GitHub, you can clone that locally and develop locally.
+## Cara Clone dari GitHub
 
-If you wish to just develop locally and not deploy to Vercel, [follow the steps below](#clone-and-run-locally).
+```bash
+git clone https://github.com/satriadev/tanera.git
+cd tanera
+npm install
+```
 
-## Clone and run locally
+---
 
-1. You'll first need a Supabase project which can be made [via the Supabase dashboard](https://database.new)
+## Setup Supabase
 
-2. Create a Next.js app using the Supabase Starter template npx command
+### 1. Buat project Supabase
 
-   ```bash
-   npx create-next-app --example with-supabase with-supabase-app
-   ```
+Buat project baru di [Supabase Dashboard](https://supabase.com/dashboard/project/_). Jika belum punya project, bisa langsung mulai dari [database.new](https://database.new).
 
-   ```bash
-   yarn create next-app --example with-supabase with-supabase-app
-   ```
+Simpan **Project URL** dan **Publishable/Anon Key**-mu, keduanya ada di **Project Settings → API** (atau **Connect** di sidebar project).
 
-   ```bash
-   pnpm create next-app --example with-supabase with-supabase-app
-   ```
+### 2. Siapkan environment variables
 
-3. Use `cd` to change into the app's directory
+Salin file contoh env lalu edit nilainya:
 
-   ```bash
-   cd with-supabase-app
-   ```
+```bash
+cp .env.example .env.local
+```
 
-4. Rename `.env.example` to `.env.local` and update the following:
+Isi `.env.local`:
 
-  ```env
-  NEXT_PUBLIC_SUPABASE_URL=[INSERT SUPABASE PROJECT URL]
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=[INSERT SUPABASE PROJECT API PUBLISHABLE OR ANON KEY]
-  ```
-  > [!NOTE]
-  > This example uses `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which refers to Supabase's new **publishable** key format.
-  > Both legacy **anon** keys and new **publishable** keys can be used with this variable name during the transition period. Supabase's dashboard may show `NEXT_PUBLIC_SUPABASE_ANON_KEY`; its value can be used in this example.
-  > See the [full announcement](https://github.com/orgs/supabase/discussions/29260) for more information.
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxx
+```
 
-  Both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` can be found in [your Supabase project's API settings](https://supabase.com/dashboard/project/_?showConnect=true)
+| Variable | Sumber |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key (atau legacy `anon` key) |
 
-5. You can now run the Next.js local development server:
+> **Catatan key**
+> Project ini memakai nama variabel `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` yang mengikuti format key baru Supabase.
+> Format key **anon** (legacy) maupun **publishable** bisa dipakai pada variabel ini.
+> Kalau di dashboard-mu tertulis `NEXT_PUBLIC_SUPABASE_ANON_KEY`, nilai key-nya tetap bisa dipakai di sini.
+> Lihat [pengumuman lengkap Supabase](https://github.com/orgs/supabase/discussions/29260).
 
-   ```bash
-   npm run dev
-   ```
+> **Penting:** file `.env.local` sudah masuk `.gitignore`, jadi jangan pernah commit kredensial ke repo.
 
-   The starter kit should now be running on [localhost:3000](http://localhost:3000/).
+### 3. Konfigurasi Authentication
 
-6. This template comes with the default shadcn/ui style initialized. If you instead want other ui.shadcn styles, delete `components.json` and [re-install shadcn/ui](https://ui.shadcn.com/docs/installation/next)
+Supabase bisa mengirim email konfirmasi. Agar login langsung berhasil saat develop:
 
-> Check out [the docs for Local Development](https://supabase.com/docs/guides/getting-started/local-development) to also run Supabase locally.
+1. Buka **Authentication → Sign In / Providers**.
+2. Matikan toggle **Confirm email**.
+3. Pastikan provider **Email** aktif.
 
-## Feedback and issues
+---
 
-Please file feedback and issues over on the [Supabase GitHub org](https://github.com/supabase/supabase/issues/new/choose).
+## Menjalankan Secara Lokal
 
-## More Supabase examples
+```bash
+npm run dev
+```
 
-- [Next.js Subscription Payments Starter](https://github.com/vercel/nextjs-subscription-payments)
-- [Cookie-based Auth and the Next.js 13 App Router (free course)](https://youtube.com/playlist?list=PL5S4mPUpp4OtMhpnp93EFSo42iQ40XjbF)
-- [Supabase Auth and the Next.js App Router](https://github.com/supabase/supabase/tree/master/examples/auth/nextjs)
+Buka [http://localhost:3000](http://localhost:3000).
+
+Halaman yang tersedia:
+
+| Route | Keterangan |
+| --- | --- |
+| `/` | Landing page, publik |
+| `/auth/login` | Login |
+| `/auth/sign-up` | Registrasi |
+| `/auth/forgot-password` | Lupa password |
+| `/auth/update-password` | Set password baru |
+| `/protected` | Contoh halaman yang butuh login |
+
+Route di luar `/` dan `/auth/*` akan otomatis di-redirect ke `/auth/login` bila belum login. Penjelasan logikanya ada di [`lib/supabase/proxy.ts`](lib/supabase/proxy.ts), yang dipanggil dari [`proxy.ts`](proxy.ts).
+
+Kalau `.env.local` belum diisi, aplikasi tetap bisa dijalankan dan landing page akan menampilkan peringatan env var yang belum terisi — namun login dan semua fitur yang menyentuh Supabase akan gagal.
+
+---
+
+## Scripts
+
+```bash
+npm run dev        # server development (http://localhost:3000)
+npm run build      # production build
+npm run start      # jalankan hasil production build
+npm run lint       # ESLint
+npm run typecheck  # TypeScript check tanpa emit
+```
+
+---
+
+## Struktur Folder
+
+```
+app/
+  auth/            halaman login, sign up, reset password
+  protected/       contoh halaman yang butuh autentikasi
+components/
+  ui/              komponen shadcn/ui
+lib/
+  hooks/           custom React hooks
+  supabase/        client browser, server, dan session refresh
+  utils.ts         helper cn() dan pengecekan env var
+proxy.ts           middleware Next.js untuk refresh session Supabase
+```
+
+---
+
+## Deploy
+
+### Vercel
+
+1. Push kode ke GitHub.
+2. Buka [vercel.com/new](https://vercel.com/new) dan import repo ini.
+3. Tambahkan env var `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` di **Project Settings → Environment Variables**.
+4. Deploy.
+
+Alternatifnya, install **Supabase Integration** di Vercel agar env var terisi otomatis.
+
+### Supabase lokal (opsional)
+
+Kalau ingin menjalankan stack Supabase sepenuhnya di lokal (Postgres + Auth + Storage), ikuti [panduan local development Supabase](https://supabase.com/docs/guides/getting-started/local-development). Butuh Docker, dan pastikan `supabase/config.toml` sudah dibuat dengan `supabase init`.
+
+---
+
+## Troubleshooting
+
+**`Module not found` atau dependency bermasalah**
+
+```bash
+rm -rf node_modules .next
+npm install
+```
+
+**Env var terbaca `undefined`**
+
+Pastikan file bernama `.env.local` (bukan `.env`) dan berada di root project, lalu **restart** dev server — Next.js hanya membaca env saat server start.
+
+**Lint sangat lambat /CTV error**
+
+Pastikan `.next` masuk daftar ignore di `eslint.config.mjs`, lalu jalankan ulang `npm run lint`.
+
+**Login berhasil tapi langsung logout / `Auth session missing`**
+
+Pastikan `proxy.ts` tetap ada dan tidak error. Session refresh terjadi di dalam `getClaims()`, dan menghapus pemanggilan tersebut bisa menyebabkan user logout secara acak.
+
+---
+
+## Stack Reference
+
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Supabase Docs](https://supabase.com/docs)
+- [supabase-ssr](https://github.com/supabase/supabase-ssr)
+- [Tailwind CSS](https://tailwindcss.com)
+- [shadcn/ui](https://ui.shadcn.com)
