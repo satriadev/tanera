@@ -66,7 +66,7 @@ export function SignUpForm() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <FormError message={formError} />
 
-        <FormField id="email" label="Email" required error={errors.email?.message}>
+        <FormField id="email" label="Email" error={errors.email?.message}>
           <Input
             id="email"
             type="email"
@@ -80,7 +80,6 @@ export function SignUpForm() {
         <FormField
           id="password"
           label="Password"
-          required
           help="Minimal 8 karakter."
           error={errors.password?.message}
         >
@@ -96,7 +95,6 @@ export function SignUpForm() {
         <FormField
           id="passwordConfirmation"
           label="Ulangi password"
-          required
           error={errors.passwordConfirmation?.message}
         >
           <Input
