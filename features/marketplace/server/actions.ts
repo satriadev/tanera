@@ -7,7 +7,11 @@ import { requireVerifiedUser } from "@/lib/auth/guards";
 import { AppError } from "@/lib/errors";
 import { ok, err, type ActionResult } from "@/lib/result";
 import { logger } from "@/lib/logger";
+import { openThread } from "@/features/chat";
+import { startPurchase } from "@/features/transaction";
+
 import { getListingDetail } from "./queries";
+import { registerListingForTrade } from "./tradeBridge";
 
 const purchaseInputSchema = z.object({
   listingId: z.string().min(1, "ID listing tidak valid"),
@@ -54,9 +58,12 @@ export async function startPurchaseNegotiation(
       return err("LISTING_INSUFFICIENT_QUANTITY");
     }
 
-    // 4. TODO(Sudhar, Juli): Hubungkan ke fungsi atomik pembuatan transaksi negosiasi & chat thread
-    // Kontrak: satu ruang per (listing, buyer). Saat ini membuat ID sesi mock yang konsisten.
-    const threadId = `th-${listing.id.slice(0, 8)}-${user.id.slice(0, 8)}`;
+    // 4. Buat transaksi `negotiating` + ruang obrolan lewat modul transaksi.
+    //    Listing katalog disalin dulu ke data tiruan modul itu (lib/mock/bridge).
+    if (!(await registerListingForTrade(user, listingId))) return err("NOT_FOUND");
+    const purchase = await startPurchase({ listingId, quantity });
+    if (!purchase.ok) return err(purchase.code, purchase.fieldErrors);
+    const { threadId } = purchase.data;
     logger.info("marketplace.startPurchaseNegotiation berhasil", {
       listingId,
       buyerId: user.id,
@@ -112,8 +119,11 @@ export async function startInquiry(
       return err("LISTING_OWN_ITEM");
     }
 
-    // TODO(Sudhar): Integrasi dengan features/chat createOrGetThread(listingId, supplierId, buyerId)
-    const threadId = `th-${listing.id.slice(0, 8)}-${user.id.slice(0, 8)}`;
+    // Buka (atau pakai ulang) ruang obrolan untuk pasangan pembeli + listing.
+    if (!(await registerListingForTrade(user, listingId))) return err("NOT_FOUND");
+    const thread = await openThread({ listingId });
+    if (!thread.ok) return err(thread.code);
+    const { threadId } = thread.data;
 
     return ok({
       threadId,

@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import type { PriceRange } from "@/components/shared/PriceEstimate";
 import { redirect } from "next/navigation";
 
 import { requireVerifiedUser } from "@/lib/auth/guards";
@@ -402,4 +405,38 @@ export async function createListingAndRedirect(input: unknown): Promise<void> {
   if (result.ok) {
     redirect("/panen");
   }
+}
+
+const priceHintSchema = z.object({ categoryId: z.string().min(1).max(64) });
+
+/**
+ * Rentang harga pasar untuk panel di form listing — MKT-05. Baca-saja;
+ * dipanggil setiap kali kategori di form berganti. Gagal → `null`, form
+ * tetap dapat disimpan.
+ */
+export async function getPriceHint(
+  input: unknown,
+): Promise<ActionResult<PriceRange | null>> {
+  await requireVerifiedUser(); // 1
+
+  const parsed = priceHintSchema.safeParse(input); // 2
+  if (!parsed.success) return err("VALIDATION_FAILED");
+
+  // 3 — data acuan publik untuk pengguna terautentikasi; 4 — tanpa mutasi.
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_price_range", {
+    p_category_id: parsed.data.categoryId,
+  });
+  const row = data?.[0];
+  if (error || !row) return ok(null);
+
+  return ok({
+    min: row.price_min,
+    max: row.price_max,
+    avg: row.price_avg,
+    unit: row.unit,
+    source: row.source,
+    observedAt: row.observed_at,
+    isInternalFallback: row.is_internal_fallback,
+  });
 }

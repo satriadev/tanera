@@ -1,5 +1,7 @@
 import "server-only";
 
+import { STORAGE_BUCKETS, publicStorageUrl } from "@/lib/storage";
+
 import type {
   AgreementCardData,
   AgreementCardItem,
@@ -52,7 +54,7 @@ export function toThreadSummary(
     listing: {
       id: thread.listing_id,
       title: listing?.title ?? "Listing tidak tersedia",
-      imagePath: listing?.image_path ?? null,
+      imagePath: publicStorageUrl(STORAGE_BUCKETS.listingImages, listing?.image_path),
       tradeMode: listing?.trade_mode ?? "sell",
       unit: listing?.unit ?? "",
       pricePerUnit: listing?.price_per_unit ?? null,

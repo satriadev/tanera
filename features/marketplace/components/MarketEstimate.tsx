@@ -1,30 +1,27 @@
+import { PriceEstimate, type PriceRange } from "@/components/shared/PriceEstimate";
+
 /**
- * Panel estimasi harga pasar — DUMMY (SPEC.md §2.2 MKT-05, PLAN-SATRIA §7.1).
- *
- * Panel asli dikerjakan Juli menggunakan fungsi database get_price_range
- * dan data indeks harga pasar lokal.
- *
- * Props dirancang kompatibel agar saat Juli mengimplementasikan,
- * cukup memperbarui isi komponen ini tanpa mengubah halaman pemanggil.
+ * Estimasi harga pasar di halaman produk — MKT-05/MKT-06. Data diambil
+ * halaman (`getPriceRange`) dan diteruskan lewat props.
  */
-export function MarketEstimate(_props: {
-  categoryId: string;
+export function MarketEstimate({
+  range,
+  unit,
+  pricePerUnit,
+}: {
+  range: PriceRange | null;
   unit: string;
   pricePerUnit: number | null;
 }) {
-  // TODO(Juli): Ganti dengan panel estimasi pasar asli (get_price_range)
-  // Menampilkan indikator dummy ramah pengguna bila harga tersedia
-  if (_props.pricePerUnit === null) return null;
-
+  // Listing hanya-barter tidak menampilkan harga (BR-09), jadi tidak ada
+  // yang dibandingkan.
+  if (pricePerUnit === null) return null;
   return (
-    <div className="rounded-lg border border-border bg-surface-muted p-4">
-      <div className="flex items-center justify-between text-caption text-muted-foreground">
-        <span>Estimasi Harga Pasar</span>
-        <span className="font-medium text-foreground">Sesuai Pasar</span>
-      </div>
-      <p className="mt-1 text-caption text-muted-foreground">
-        Harga panen ini berada dalam rentang wajar harga pasar pangan lokal saat ini.
-      </p>
-    </div>
+    <PriceEstimate
+      range={range}
+      pricePerUnit={pricePerUnit}
+      unit={unit}
+      perspective="buyer"
+    />
   );
 }

@@ -17,7 +17,8 @@ export const cancelTransactionSchema = z.object({
 export type CancelTransactionInput = z.infer<typeof cancelTransactionSchema>;
 
 export const startPurchaseSchema = z.object({
-  listingId: z.uuid(),
+  // Bukan z.uuid(): katalog tiruan memakai ID seperti `lst-01-cabai-rawit`.
+  listingId: z.string().min(1).max(64),
   quantity: z
     .number({ error: "Masukkan jumlah yang ingin dibeli" })
     .positive("Jumlah harus lebih dari nol")

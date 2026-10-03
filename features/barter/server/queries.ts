@@ -1,5 +1,8 @@
 import "server-only";
 
+import { STORAGE_BUCKETS, publicStorageUrl } from "@/lib/storage";
+
+import { registerListingForTrade } from "@/features/marketplace";
 import { viewerDb } from "@/lib/mock/viewer";
 import { toUserSummary } from "@/lib/profile";
 import { FALLBACK_NOTICES } from "@/lib/copy";
@@ -27,6 +30,10 @@ export async function getBarterComposer(
 ): Promise<BarterComposerResult> {
   const { user, db } = await viewerDb();
 
+  // Listing dari katalog asli belum ada di data tiruan: salin lewat jembatan.
+  if (!db.listings.some((l) => l.id === listingId)) {
+    await registerListingForTrade(user, listingId);
+  }
   const listing = db.listings.find((l) => l.id === listingId);
   if (!listing) return { status: "not_found" };
   if (listing.supplier_id === user.id) return { status: "own_listing" }; // BR-03
@@ -43,7 +50,7 @@ export async function getBarterComposer(
         id: listing.id,
         title: listing.title,
         unit: listing.unit,
-        imagePath: listing.image_path,
+        imagePath: publicStorageUrl(STORAGE_BUCKETS.listingImages, listing.image_path),
         tradeMode: listing.trade_mode,
         quantityAvailable: Math.max(
           0,

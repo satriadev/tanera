@@ -33,10 +33,7 @@ export function MarketplaceCard({ listing }: { listing: ListingSummary }) {
         />
         {/* Label tipe transaksi di sudut */}
         <div className="absolute left-2.5 top-2.5 z-10">
-          <TradeModeLabel
-            mode={listing.tradeMode}
-            className="shadow-xs backdrop-blur-xs bg-surface/90"
-          />
+          <TradeModeLabel mode={listing.tradeMode} className="bg-surface" />
         </div>
       </div>
 

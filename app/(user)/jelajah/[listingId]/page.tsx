@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { requireVerifiedPage } from "@/lib/auth/guards";
-import { getListingDetail, ListingDetailView } from "@/features/marketplace";
+import {
+  getListingDetail,
+  getPriceRange,
+  ListingDetailView,
+} from "@/features/marketplace";
 
 export async function generateMetadata(props: {
   params: Promise<{ listingId: string }>;
@@ -34,10 +38,15 @@ export default async function ListingDetailPage(props: {
   if (!listing) {
     notFound();
   }
+  const priceRange = await getPriceRange(listing.categoryId);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <ListingDetailView listing={listing} currentUserId={user.id} />
+      <ListingDetailView
+        listing={listing}
+        currentUserId={user.id}
+        priceRange={priceRange}
+      />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { STORAGE_BUCKETS, publicStorageUrl } from "@/lib/storage";
+
 import { notFound } from "next/navigation";
 
 import { REVIEW_WINDOW_DAYS } from "@/lib/config/constants";
@@ -107,7 +109,7 @@ function toListItem(
     listing: {
       id: tx.listing_id,
       title: listing?.title ?? "Listing tidak tersedia",
-      imagePath: listing?.image_path ?? null,
+      imagePath: publicStorageUrl(STORAGE_BUCKETS.listingImages, listing?.image_path),
     },
     quantity: tx.quantity,
     unit: listing?.unit ?? "",

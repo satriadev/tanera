@@ -3,6 +3,8 @@ import { ArrowLeft, Calendar, MapPin, Star } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Money } from "@/components/shared/Money";
+import { ReportButton } from "@/features/moderation";
+import type { PriceRange } from "@/components/shared/PriceEstimate";
 import { Quantity } from "@/components/shared/Quantity";
 import { Distance } from "@/components/shared/Distance";
 import { TradeModeLabel } from "@/components/shared/TradeModeLabel";
@@ -16,9 +18,12 @@ import type { MarketplaceDetail } from "../types";
 export function ListingDetailView({
   listing,
   currentUserId,
+  priceRange,
 }: {
   listing: MarketplaceDetail;
   currentUserId: string;
+  /** Rentang harga pasar kategori — null bila belum ada data. */
+  priceRange: PriceRange | null;
 }) {
   return (
     <article className="space-y-6">
@@ -96,7 +101,7 @@ export function ListingDetailView({
 
           {/* Panel Estimasi Pasar (MKT-05 Slot) */}
           <MarketEstimate
-            categoryId={listing.categoryId}
+            range={priceRange}
             unit={listing.unit}
             pricePerUnit={listing.pricePerUnit}
           />
@@ -135,6 +140,11 @@ export function ListingDetailView({
           {/* Tombol Aksi (Beli, Barter, Tanya, Ubah) */}
           <div className="pt-2">
             <ListingActionButtons listing={listing} currentUserId={currentUserId} />
+            {listing.supplier.id !== currentUserId ? (
+              <div className="mt-2 flex justify-end">
+                <ReportButton targetType="listing" targetId={listing.id} />
+              </div>
+            ) : null}
           </div>
 
           {/* Deskripsi Panen */}

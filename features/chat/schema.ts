@@ -35,7 +35,7 @@ export const fetchMessagesSchema = z.object({
 
 export const threadIdSchema = z.object({ threadId: z.uuid() });
 
-export const openThreadSchema = z.object({ listingId: z.uuid() });
+export const openThreadSchema = z.object({ listingId: z.string().min(1).max(64) });
 
 export const threadFilterSchema = z.object({
   peran: z.enum(["semua", "beli", "jual"]).catch("semua"),
