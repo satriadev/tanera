@@ -19,6 +19,7 @@ const MESSAGES: Record<string, string> = {
     "Terlalu banyak permintaan email. Tunggu beberapa menit, lalu coba lagi.",
   same_password: "Password baru tidak boleh sama dengan password lama.",
   otp_expired: "Tautan sudah kedaluwarsa. Minta tautan baru.",
+  oauth_failed: "Gagal masuk dengan Google. Coba lagi sebentar.",
   validation_failed: "Ada isian yang belum benar. Periksa kembali.",
 };
 
