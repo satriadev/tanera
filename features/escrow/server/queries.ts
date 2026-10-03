@@ -9,7 +9,12 @@ import { viewerDb } from "@/lib/mock/viewer";
 import { formatRupiah } from "@/lib/money";
 import type { Tables } from "@/types/database";
 
-import type { EscrowSummary, PaymentPageData } from "../types";
+import type {
+  EscrowSummary,
+  PaymentActivity,
+  PaymentActivityItem,
+  PaymentPageData,
+} from "../types";
 
 /**
  * Kueri rekening bersama — DEAL-07, DEAL-08, DEAL-10.
@@ -153,5 +158,95 @@ export async function getPaymentPage(transactionId: string): Promise<PaymentPage
     lines,
     canPay: blockedReason === null,
     blockedReason,
+  };
+}
+
+/**
+ * Riwayat dana pengguna lintas transaksi — `/pengaturan/pembayaran`.
+ *
+ * Tiga jenis baris: pembayaran yang Anda lakukan, dana yang masih ditahan
+ * untuk Anda, dan dana yang sudah dilepas ke Anda (setelah biaya layanan).
+ * Angka "ditahan" dan "diterima" diambil dari buku besar, bukan dihitung
+ * dari status transaksi.
+ *
+ * BE: payments + escrow_ledger yang di-join ke transactions milik pengguna,
+ * atau satu RPC `payment_activity()` agar tidak N+1.
+ */
+export async function getPaymentActivity(): Promise<PaymentActivity> {
+  const { user, db } = await viewerDb();
+  const items: PaymentActivityItem[] = [];
+
+  for (const tx of db.transactions) {
+    if (tx.supplier_id !== user.id && tx.buyer_id !== user.id) continue;
+    const payerId = payerOf(db, tx);
+    if (!payerId) continue;
+    const payeeId = payeeOf(db, tx);
+    const title = db.listings.find((l) => l.id === tx.listing_id)?.title ?? "Listing";
+    const counterpartId = tx.supplier_id === user.id ? tx.buyer_id : tx.supplier_id;
+    const counterpartName = nameOf(db, counterpartId) ?? "Pengguna";
+
+    if (payerId === user.id) {
+      for (const payment of db.payments.filter((p) => p.transaction_id === tx.id)) {
+        items.push({
+          transactionId: tx.id,
+          listingTitle: title,
+          counterpartName,
+          direction: "paid",
+          amount: payment.amount,
+          paymentStatus: payment.status,
+          method: payment.method,
+          at: payment.paid_at ?? payment.created_at,
+        });
+      }
+    }
+
+    if (payeeId === user.id) {
+      const balance = escrowBalance(db, tx.id);
+      const entries = db.escrow_ledger.filter((e) => e.transaction_id === tx.id);
+      if (balance.remaining > 0) {
+        const heldAt = entries.find(
+          (e) => e.kind === "hold" || e.kind === "balance_hold",
+        );
+        items.push({
+          transactionId: tx.id,
+          listingTitle: title,
+          counterpartName,
+          direction: "held",
+          amount: balance.remaining,
+          paymentStatus: null,
+          method: null,
+          at: heldAt?.created_at ?? tx.created_at,
+        });
+      }
+      for (const entry of entries.filter(
+        (e) => e.kind === "release" || e.kind === "balance_release",
+      )) {
+        items.push({
+          transactionId: tx.id,
+          listingTitle: title,
+          counterpartName,
+          direction: "received",
+          amount: entry.amount,
+          paymentStatus: null,
+          method: null,
+          at: entry.created_at,
+        });
+      }
+    }
+  }
+
+  items.sort((a, b) => b.at.localeCompare(a.at));
+  const total = (direction: PaymentActivityItem["direction"]) =>
+    items
+      .filter(
+        (i) =>
+          i.direction === direction &&
+          (direction !== "paid" || i.paymentStatus === "paid"),
+      )
+      .reduce((sum, i) => sum + i.amount, 0);
+
+  return {
+    totals: { paid: total("paid"), held: total("held"), received: total("received") },
+    items,
   };
 }

@@ -29,10 +29,13 @@ export function AccountMenu({
   fullName,
   username,
   avatarUrl,
+  isModerator = false,
 }: {
   fullName: string;
   username: string | null;
   avatarUrl: string | null;
+  /** Moderator mendapat tautan ke `/admin/laporan` (SPEC.md §4.5). */
+  isModerator?: boolean;
 }) {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -73,11 +76,24 @@ export function AccountMenu({
 
         {accountNav.map(({ label, href }) => (
           <DropdownMenuItem key={href} asChild>
-            <Link href={href === "/profil" && username ? `/profil/${username}` : href}>
+            <Link
+              href={
+                href === "/profil"
+                  ? username
+                    ? `/profil/${username}`
+                    : "/pengaturan/profil"
+                  : href
+              }
+            >
               {label}
             </Link>
           </DropdownMenuItem>
         ))}
+        {isModerator ? (
+          <DropdownMenuItem asChild>
+            <Link href="/admin/laporan">Moderasi</Link>
+          </DropdownMenuItem>
+        ) : null}
 
         <DropdownMenuSeparator />
 

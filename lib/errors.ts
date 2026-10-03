@@ -71,6 +71,9 @@ export const ERROR_MESSAGES = {
   FORUM_ACCEPT_AI_ANSWER: "Jawaban AI tidak dapat ditandai sebagai jawaban terpilih.",
   FORUM_NOT_AUTHOR: "Hanya penulis kiriman yang dapat menandai jawaban terpilih.",
 
+  /* --- Moderasi --------------------------------------------------------- */
+  REPORT_ALREADY_SENT: "Anda sudah melaporkan konten ini. Moderator akan meninjaunya.",
+
   /* --- Plant Doctor ----------------------------------------------------- */
   DIAGNOSIS_FAILED: "Diagnosis gagal. Coba lagi atau tanyakan ke warga di forum.",
   DIAGNOSIS_NOT_A_PLANT: "Foto tidak dikenali sebagai tanaman. Coba foto ulang.",

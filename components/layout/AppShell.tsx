@@ -86,6 +86,7 @@ export function AppShell({
               fullName={displayName}
               username={user.username}
               avatarUrl={user.avatarUrl}
+              isModerator={user.role === "moderator"}
             />
           </div>
         </div>

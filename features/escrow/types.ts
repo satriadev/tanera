@@ -49,3 +49,22 @@ export type PaymentPageData = {
   /** Alasan tidak dapat membayar, untuk keadaan kosong/terkunci. */
   blockedReason: "not_payer" | "already_paid" | "not_ready" | null;
 };
+
+/** Satu baris riwayat dana di `/pengaturan/pembayaran`. */
+export type PaymentActivityItem = {
+  transactionId: string;
+  listingTitle: string;
+  counterpartName: string;
+  /** `paid`: Anda membayar · `received`: dana dilepas ke Anda · `held`: dana untuk Anda masih ditahan. */
+  direction: "paid" | "received" | "held";
+  amount: number;
+  /** Status pembayaran gateway, hanya untuk `paid`. */
+  paymentStatus: string | null;
+  method: string | null;
+  at: string;
+};
+
+export type PaymentActivity = {
+  totals: { paid: number; held: number; received: number };
+  items: PaymentActivityItem[];
+};

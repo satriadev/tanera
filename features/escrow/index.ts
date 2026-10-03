@@ -7,8 +7,9 @@
 
 export { EscrowPanel } from "./components/EscrowPanel";
 export { PayButton } from "./components/PayButton";
+export { PaymentActivityView } from "./components/PaymentActivityView";
 
-export { getEscrowSummary, getPaymentPage } from "./server/queries";
+export { getEscrowSummary, getPaymentActivity, getPaymentPage } from "./server/queries";
 export { payTransaction } from "./server/actions";
 
-export type { EscrowSummary, PaymentPageData } from "./types";
+export type { EscrowSummary, PaymentActivity, PaymentPageData } from "./types";

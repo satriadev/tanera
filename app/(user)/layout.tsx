@@ -1,21 +1,32 @@
 import { AppShell } from "@/components/layout/AppShell";
-import { requireVerifiedPage } from "@/lib/auth/guards";
+import { countUnreadThreads } from "@/features/chat";
+import { countUnreadNotifications } from "@/features/notification";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 /**
  * Kerangka pengguna — seluruh rute aplikasi ada di dalam grup ini.
  *
- * Penjaga berhenti pada `requireVerifiedPage`, belum `requireOnboardedPage`:
- * pemeriksaan onboarding mengalihkan ke `/onboarding`, dan rute itu belum
- * dibuat. Naikkan bersamaan dengan modul onboarding, jangan sebelumnya —
- * kalau tidak, pengguna baru akan dilempar ke halaman yang tidak ada.
+ * Penjaga `requireOnboardedPage`: pengguna yang belum menyelesaikan
+ * onboarding dialihkan ke `/onboarding` (grup `(onboarding)`, di luar
+ * kerangka ini, jadi tidak ada pengalihan berputar).
  *
- * Jumlah belum dibaca (`unread`) sengaja belum diisi. Setelah tabel
- * `notifications` dan `chat_threads` hidup, hitung di sini satu kali lalu
- * teruskan ke `AppShell` — bukan di dalam komponen navigasi, supaya tidak
- * ada kueri ganda antara sidebar dan bottom bar.
+ * Jumlah belum dibaca dihitung di sini SEKALI lalu diteruskan ke `AppShell`,
+ * bukan di dalam komponen navigasi, supaya sidebar dan bottom bar tidak
+ * mengulang kueri yang sama.
  */
 export default async function UserLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireVerifiedPage();
+  const user = await requireOnboardedPage();
+  const [unreadThreads, unreadNotifications] = await Promise.all([
+    countUnreadThreads(),
+    countUnreadNotifications(),
+  ]);
 
-  return <AppShell user={user}>{children}</AppShell>;
+  return (
+    <AppShell
+      user={user}
+      unread={{ "/obrolan": unreadThreads, "/notifikasi": unreadNotifications }}
+    >
+      {children}
+    </AppShell>
+  );
 }
