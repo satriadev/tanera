@@ -143,6 +143,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
+        suppressHydrationWarning
         {...props}
       >
         {loading ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}

@@ -57,6 +57,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         disabled={disabled}
         readOnly={readOnly}
         aria-invalid={invalid || undefined}
+        suppressHydrationWarning
         className={cn(
           "h-control w-full rounded-md border bg-surface px-3 text-body transition-colors",
           "placeholder:text-stone-400",
