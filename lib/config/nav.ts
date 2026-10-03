@@ -24,8 +24,6 @@ export type NavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** Penjelasan satu baris; dipakai di sidebar desktop. */
-  description?: string;
   /** Menampilkan jumlah belum dibaca di samping label. */
   showUnreadCount?: boolean;
 };
@@ -96,32 +94,27 @@ export const mainNav: readonly NavItem[] = [
     label: "Beranda",
     href: "/beranda",
     icon: House,
-    description: "Ringkasan aktivitas dan yang perlu ditindaklanjuti",
   },
   {
     label: "Eksplorasi",
     href: "/jelajah",
     icon: Compass,
-    description: "Katalog panen tetangga di sekitar Anda",
   },
   {
     label: "Kebunku",
     href: "/panen",
     icon: Sprout,
-    description: "Listing dan inventaris milik Anda",
   },
   {
     label: "Komunitas",
     href: "/forum",
     icon: MessagesSquare,
-    description: "Tanya dan berbagi pengetahuan",
     showUnreadCount: true,
   },
   {
     label: "Pesan",
     href: "/obrolan",
     icon: MessageCircle,
-    description: "Ruang negosiasi dengan tetangga",
     showUnreadCount: true,
   },
 ] as const;

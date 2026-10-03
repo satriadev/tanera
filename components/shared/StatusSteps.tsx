@@ -35,23 +35,39 @@ export function StatusSteps({
   className,
 }: StatusStepsProps) {
   return (
-    <ol
-      className={cn("flex flex-col gap-0 sm:flex-row sm:items-start sm:gap-0", className)}
-    >
+    <ol className={cn("flex flex-col sm:flex-row", className)}>
       {steps.map((step, index) => {
         const isFailed = failedIndex === index;
         const isDone = failedIndex === null && index < currentIndex;
         const isActive = failedIndex === null && index === currentIndex;
+        const isFirst = index === 0;
         const isLast = index === steps.length - 1;
+        // Garis menuju tahap ini terisi bila tahap ini sudah tercapai;
+        // garis keluar terisi bila tahap berikutnya sudah tercapai.
+        const inboundReached =
+          failedIndex === null ? index <= currentIndex : index <= failedIndex;
+        const outboundReached = failedIndex === null && index < currentIndex;
 
         return (
           <li
             key={step.key}
-            className="flex gap-3 sm:flex-1 sm:flex-col sm:gap-2"
+            className="flex min-w-0 gap-3 sm:flex-1 sm:flex-col sm:gap-2"
             aria-current={isActive ? "step" : undefined}
           >
-            {/* Penanda + garis penghubung */}
-            <div className="flex flex-col items-center sm:w-full sm:flex-row">
+            {/*
+              Penanda + garis. Di mobile: penanda lalu garis vertikal ke bawah.
+              Di ≥ 640 px: separuh garis kiri · penanda · separuh garis kanan,
+              sehingga penanda dan labelnya tepat di tengah kolom.
+            */}
+            <div className="flex flex-col items-center sm:flex-row">
+              <span
+                className={cn(
+                  "hidden h-0.5 flex-1 sm:block",
+                  isFirst && "invisible",
+                  inboundReached ? "bg-primary" : "bg-border",
+                )}
+                aria-hidden="true"
+              />
               <span
                 className={cn(
                   "flex size-6 shrink-0 items-center justify-center rounded-full border",
@@ -65,24 +81,27 @@ export function StatusSteps({
                   <X className="size-3.5" aria-hidden="true" />
                 ) : isDone ? (
                   <Check className="size-3.5" aria-hidden="true" />
+                ) : isActive ? (
+                  <span className="size-2 rounded-full bg-primary" aria-hidden="true" />
                 ) : null}
               </span>
-
-              {!isLast ? (
-                <span
-                  className={cn(
-                    "w-px flex-1 sm:h-px sm:w-full",
-                    isDone ? "bg-primary" : "bg-border",
-                  )}
-                  // Garis vertikal di mobile butuh tinggi minimum agar terlihat.
-                  style={{ minHeight: "1.5rem" }}
-                  aria-hidden="true"
-                />
-              ) : null}
+              <span
+                className={cn(
+                  "w-0.5 flex-1 sm:h-0.5 sm:w-auto",
+                  isLast && "hidden sm:invisible sm:block",
+                  outboundReached ? "bg-primary" : "bg-border",
+                )}
+                aria-hidden="true"
+              />
             </div>
 
             {/* Label + waktu */}
-            <div className={cn("pb-6 sm:pb-0", isLast && "pb-0")}>
+            <div
+              className={cn(
+                "min-w-0 pb-6 sm:px-1 sm:pb-0 sm:text-center",
+                isLast && "pb-0",
+              )}
+            >
               <p
                 className={cn(
                   "text-sm",

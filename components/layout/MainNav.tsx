@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 /**
  * Navigasi aplikasi, dua tampilan dari satu sumber data.
  *
- *   SidebarNav  — ≥ 1024 px, dengan deskripsi dan kelompok sekunder
+ *   SidebarNav  — ≥ 1024 px, label saja, dengan kelompok sekunder
  *   BottomNav   — < 1024 px, lima item sejajar, setinggi ibu jari
  *
  * Client Component karena menandai item aktif dari `usePathname`.
@@ -49,24 +49,15 @@ function SidebarItem({
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors",
+        "group flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors",
         active
           ? "bg-surface-brand text-surface-brand-foreground"
           : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
       )}
     >
-      <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className={cn("text-sm", active && "font-semibold")}>{item.label}</span>
-          <UnreadDot count={item.showUnreadCount ? unread : undefined} />
-        </span>
-        {item.description ? (
-          <span className="mt-0.5 line-clamp-1 block text-caption text-muted-foreground">
-            {item.description}
-          </span>
-        ) : null}
-      </span>
+      <Icon className="size-5 shrink-0" aria-hidden="true" />
+      <span className={cn("text-sm", active && "font-semibold")}>{item.label}</span>
+      <UnreadDot count={item.showUnreadCount ? unread : undefined} />
     </Link>
   );
 }
