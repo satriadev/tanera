@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { clientEnv } from "@/lib/config/env";
+import { DEV_AUTH_BYPASS } from "@/lib/mock/devAuth";
 
 /**
  * Penyegaran cookie sesi Supabase pada setiap permintaan.
@@ -55,7 +56,7 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
-  if (!hasSession && !isPublicPath(pathname)) {
+  if (!hasSession && !isPublicPath(pathname) && !DEV_AUTH_BYPASS) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/masuk";
     url.search = "";

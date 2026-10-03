@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { DEV_AUTH_BYPASS, DEV_USER } from "@/lib/mock/devAuth";
 import { createClient } from "@/lib/supabase/server";
 import type { AppRole } from "@/types/domain";
 
@@ -33,7 +34,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
+  if (!user) return DEV_AUTH_BYPASS ? DEV_USER : null;
 
   // Tabel `profiles` belum ada sampai migrasi pertama dijalankan. Sampai itu,
   // profil dianggap belum terbentuk dan pengguna diarahkan ke onboarding.
