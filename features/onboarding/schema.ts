@@ -6,8 +6,8 @@ export const onboardingSchema = z.object({
     .string()
     .min(3, "Username minimal 3 karakter")
     .regex(/^[a-zA-Z0-9_]+$/, "Username hanya boleh huruf, angka, dan underscore"),
-  lat: z.number({ required_error: "Titik lokasi wajib diisi" }),
-  lng: z.number({ required_error: "Titik lokasi wajib diisi" }),
+  lat: z.number(),
+  lng: z.number(),
   address: z.string().min(5, "Alamat wajib diisi minimal 5 karakter"),
   radiusKm: z.number().min(1, "Radius minimal 1 km").max(25, "Radius maksimal 25 km"),
 });
