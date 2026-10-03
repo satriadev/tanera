@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import {
@@ -58,7 +58,7 @@ export function OnboardingWizard({
     trigger,
     setValue,
     setError,
-    watch,
+    control,
     formState: { errors },
   } = useForm<OnboardingInput>({
     resolver: zodResolver(onboardingSchema),
@@ -73,10 +73,10 @@ export function OnboardingWizard({
     mode: "onBlur",
   });
 
-  const username = watch("username");
-  const lat = watch("lat");
-  const lng = watch("lng");
-  const radiusKm = watch("radiusKm");
+  const username = useWatch({ control, name: "username" });
+  const lat = useWatch({ control, name: "lat" });
+  const lng = useWatch({ control, name: "lng" });
+  const radiusKm = useWatch({ control, name: "radiusKm" });
 
   // Deteksi geolokasi dari peramban
   const handleGetCurrentLocation = () => {

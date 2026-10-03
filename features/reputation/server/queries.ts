@@ -5,106 +5,8 @@ import { mapProfileToDomain } from "./mappers";
 import type { PublicProfile } from "../types";
 
 /**
- * Data contoh untuk fallback saat database lokal/staging belum dimigrasi
- * atau untuk keperluan preview rute.
- */
-function getMockPublicProfile(username: string): PublicProfile {
-  return {
-    id: "mock-user-1",
-    username,
-    fullName: username === "budis" ? "Budi Santoso" : `Warga @${username}`,
-    avatarUrl: null,
-    bio: "Petani sayuran hidroponik dan tanaman rempah organik di pekarangan rumah. Gemar berbagi bibit dan bertukar hasil panen lokal.",
-    areaLabel: "Sleman, DI Yogyakarta",
-    role: "member",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 120).toISOString(),
-    trustScore: 82,
-    completedTransactions: 14,
-    completedBarters: 6,
-    components: {
-      honesty: 88,
-      quality: 80,
-      education: 72,
-    },
-    badges: [
-      {
-        code: "new_resident",
-        name: "Warga Baru",
-        description: "Pengguna yang baru bergabung dan belum menyelesaikan transaksi.",
-        earnedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 120).toISOString(),
-        isEarned: true,
-      },
-      {
-        code: "trusted_neighbor",
-        name: "Tetangga Terpercaya",
-        description:
-          "Menunjukkan rekam jejak transaksi yang aman dan tepercaya di lingkungan.",
-        earnedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45).toISOString(),
-        isEarned: true,
-      },
-      {
-        code: "community_pillar",
-        name: "Pilar Komunitas",
-        description:
-          "Warga teladan dengan reputasi tinggi dan kontribusi besar dalam transaksi.",
-        earnedAt: null,
-        isEarned: false,
-      },
-      {
-        code: "knowledge_keeper",
-        name: "Penjaga Ilmu",
-        description:
-          "Warga yang aktif membagikan ilmu bertani dan menjawab pertanyaan di forum.",
-        earnedAt: null,
-        isEarned: false,
-      },
-      {
-        code: "fair_barter_partner",
-        name: "Mitra Barter Adil",
-        description:
-          "Menyelesaikan pertukaran hasil panen dengan adil dan memuaskan kedua pihak.",
-        earnedAt: null,
-        isEarned: false,
-      },
-    ],
-    reviews: [
-      {
-        id: "rev-1",
-        reviewer: {
-          id: "rev-user-1",
-          username: "siti_kebun",
-          fullName: "Siti Rahma",
-          avatarUrl: null,
-          trustScore: 86,
-        },
-        honestyRating: 5,
-        qualityRating: 5,
-        body: "Sayuran hidroponik selada dan kangkungnya sangat segar, baru dipetik saat diantar. Timbangan pas dan komunikasi pengantaran sangat lancar.",
-        aiAdviceHelpful: true,
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 8).toISOString(),
-      },
-      {
-        id: "rev-2",
-        reviewer: {
-          id: "rev-user-2",
-          username: "dewi_lestari",
-          fullName: "Dewi Lestari",
-          avatarUrl: null,
-          trustScore: 78,
-        },
-        honestyRating: 5,
-        qualityRating: 4,
-        body: "Pak Budi sangat ramah dan tepat waktu. Cabai rawit merah segar dan pedas mantap.",
-        aiAdviceHelpful: null,
-        createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 24).toISOString(),
-      },
-    ],
-  };
-}
-
-/**
  * Mengambil profil publik pengguna berdasarkan username unik.
- * Terbuka untuk umum (guest) sesuai SPEC.md §4.1.
+ * Terbuka untuk umum (guest) sesuai SPEC.md §4.1 dan DATABASE.md §profiles.
  */
 export async function getPublicProfileByUsername(
   username: string,
@@ -124,11 +26,6 @@ export async function getPublicProfileByUsername(
       .maybeSingle();
 
     if (profileError || !profile) {
-      // Jika di lingkungan dev/demo belum ada baris profil asli di db,
-      // sediakan mock profil agar UI profil dapat ditinjau
-      if (normalizedUsername === "budis" || normalizedUsername === "demo") {
-        return getMockPublicProfile(normalizedUsername);
-      }
       return null;
     }
 
@@ -155,10 +52,6 @@ export async function getPublicProfileByUsername(
       (reviews as unknown as Parameters<typeof mapProfileToDomain>[2]) ?? [],
     );
   } catch {
-    // Fallback jika database belum aktif atau belum terkoneksi
-    if (normalizedUsername === "budis" || normalizedUsername === "demo") {
-      return getMockPublicProfile(normalizedUsername);
-    }
     return null;
   }
 }

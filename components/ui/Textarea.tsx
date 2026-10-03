@@ -16,6 +16,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       ref={ref}
       readOnly={readOnly}
       aria-invalid={invalid || undefined}
+      suppressHydrationWarning
       className={cn(
         "min-h-24 w-full rounded-md border bg-surface px-3 py-2 text-body transition-colors",
         "placeholder:text-stone-400",
