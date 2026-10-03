@@ -40,4 +40,4 @@ export default function DaftarBerhasilPage() {
       </div>
     </div>
   );
-}
+}
