@@ -39,7 +39,6 @@ const serverSchema = z.object({
   // AI — wajib sejak M3
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
-  AI_MONTHLY_BUDGET_IDR: z.coerce.number().int().positive().default(500_000),
 
   // Pembatasan laju — wajib sejak M3
   UPSTASH_REDIS_REST_URL: z.string().optional(),
@@ -59,8 +58,9 @@ const serverSchema = z.object({
   BMKG_API_BASE_URL: z.string().optional(),
   OPEN_METEO_BASE_URL: z.string().default("https://api.open-meteo.com/v1"),
 
-  // Harga pasar
-  PRICE_INDEX_PROVIDER: z.string().optional(),
+  // Harga pasar. `internal` = tanpa API luar, hanya tabel `price_references`
+  // (diisi seed / manual). `badanpangan` butuh kunci dari Badan Pangan Nasional.
+  PRICE_INDEX_PROVIDER: z.enum(["internal", "badanpangan"]).default("internal"),
   PRICE_INDEX_BASE_URL: z.string().optional(),
   PRICE_INDEX_API_KEY: z.string().optional(),
 
@@ -90,8 +90,8 @@ function format(issues: z.core.$ZodIssue[]): string {
  * `.optional()` maupun `.default()` di Zod hanya berlaku untuk `undefined`.
  * Tanpa pembersihan ini, menyalin .env.example apa adanya membuat aplikasi
  * gagal start dengan pesan yang menyesatkan (`CRON_SECRET=` kosong mengadu
- * "expected string to have >=32 characters", `AI_MONTHLY_BUDGET_IDR=` kosong
- * dipaksa jadi 0 lalu gagal `.positive()`).
+ * "expected string to have >=32 characters", `PLATFORM_SERVICE_FEE_PERCENT=`
+ * kosong dipaksa jadi 0 alih-alih memakai default 2).
  *
  * Artinya: variabel yang dikosongkan diperlakukan sama dengan tidak ditulis.
  */
