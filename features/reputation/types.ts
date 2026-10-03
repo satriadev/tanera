@@ -1,3 +1,7 @@
+import type { AppRole, BadgeCode } from "@/types/domain";
+
+/* --- Ulasan transaksi (BR-11) ------------------------------------------ */
+
 export type ReviewEligibility =
   "eligible" | "not_buyer" | "not_completed" | "already_reviewed" | "window_closed";
 
@@ -19,7 +23,9 @@ export type ReviewPageData = {
   /** Batas akhir masa ulasan (30 hari setelah selesai). */
   closesAt: string | null;
   existing: ReviewView | null;
-import type { AppRole, BadgeCode } from "@/types/domain";
+};
+
+/* --- Profil publik --------------------------------------------------------- */
 
 export type BadgeDetail = {
   code: BadgeCode;

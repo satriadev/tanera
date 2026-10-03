@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 
 import { REVIEW_WINDOW_DAYS } from "@/lib/config/constants";
 import { viewerDb } from "@/lib/mock/viewer";
+import { createClient } from "@/lib/supabase/server";
 
-import type { ReviewPageData, ReviewView } from "../types";
+import type { PublicProfile, ReviewPageData, ReviewView } from "../types";
+import { mapProfileToDomain } from "./mappers";
 
 /**
  * Kueri ulasan — BR-11.
@@ -89,9 +91,9 @@ function toReviewView(
     reviewerName: reviewerName ?? "Pembeli",
     createdAt: row.created_at,
   };
-import { createClient } from "@/lib/supabase/server";
-import { mapProfileToDomain } from "./mappers";
-import type { PublicProfile } from "../types";
+}
+
+/* --- Profil publik --------------------------------------------------------- */
 
 /**
  * Mengambil profil publik pengguna berdasarkan username unik.

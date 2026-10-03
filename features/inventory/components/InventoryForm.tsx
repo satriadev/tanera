@@ -16,7 +16,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 import { FormField, FormError } from "@/components/shared/FormField";
 import { LISTING_UNIT_OPTIONS } from "@/features/listing";
 import { inventoryFormSchema, type InventoryFormInput } from "../schema";

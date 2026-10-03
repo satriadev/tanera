@@ -17,7 +17,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/components/ui/Select";
 import { FormField, FormError } from "@/components/shared/FormField";
 import { ListingPreviewCard } from "@/components/shared/ListingPreviewCard";
 import { listingFormSchema, type ListingFormInput } from "../schema";
@@ -388,7 +388,7 @@ export function ListingForm({
             </FormField>
           )}
 
-          {/* Panel estimasi harga — dummy, asli dikerjakan Juli */}
+          {/* Panel estimasi harga — MKT-05/MKT-06 */}
           <PriceHintPanel
             categoryId={watchedCategoryId || null}
             unit={watchedUnit || null}

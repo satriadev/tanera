@@ -41,7 +41,7 @@ export type MockProfile = Pick<
 >;
 
 /**
- * `delivery_events` + kolom dari migrasi `…002200_delivery_locations.sql`.
+ * `delivery_events` + kolom dari migrasi `…002300_delivery_locations.sql`.
  *
  * `types/database.ts` dibuat dari proyek Supabase tertaut, yang belum
  * menjalankan migrasi itu. Setelah `npm run db:push` lalu `npm run db:types`,
