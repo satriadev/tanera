@@ -7,7 +7,7 @@ type InventoryRow = Database["public"]["Tables"]["inventory_items"]["Row"];
  * Baris inventory_items + nama kategori → InventoryItem
  */
 export function mapRowToInventoryItem(
-  row: InventoryRow & { category_name: string },
+  row: InventoryRow & { category_name: string; image_url?: string | null },
 ): InventoryItem {
   return {
     id: row.id,
@@ -18,6 +18,7 @@ export function mapRowToInventoryItem(
     quantity: Number(row.quantity),
     referenceValuePerUnit: Number(row.reference_value_per_unit),
     imagePath: row.image_path,
+    imageUrl: row.image_url ?? null,
     note: row.note,
     linkedListingId: row.linked_listing_id,
     ownerId: row.owner_id,

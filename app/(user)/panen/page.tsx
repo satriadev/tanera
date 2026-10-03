@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Warehouse } from "lucide-react";
 
 import { requireVerifiedPage } from "@/lib/auth/guards";
-import { listMyListings, ListingList } from "@/features/listing";
+import { listMyListings } from "@/features/listing/server/queries";
+import { ListingList } from "@/features/listing";
+
 import { ListSkeleton } from "@/components/shared/Skeletons";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 

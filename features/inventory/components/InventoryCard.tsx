@@ -47,7 +47,7 @@ export function InventoryCard({ item }: { item: InventoryItem }) {
       {/* Foto */}
       <div className="w-full shrink-0 sm:w-32 md:w-40">
         <ImageSlot
-          image={{ src: item.imagePath, alt: item.name }}
+          image={{ src: item.imageUrl, alt: item.name }}
           ratio="4/3"
           sizes="(min-width: 640px) 160px, 100vw"
           showHint={false}

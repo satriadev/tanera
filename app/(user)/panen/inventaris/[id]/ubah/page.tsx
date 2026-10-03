@@ -2,11 +2,8 @@ import { notFound } from "next/navigation";
 
 import { requireVerifiedPage } from "@/lib/auth/guards";
 import { getCategories } from "@/features/listing";
-import {
-  getInventoryItem,
-  canEditInventoryItem,
-  InventoryForm,
-} from "@/features/inventory";
+import { getInventoryItem } from "@/features/inventory/server/queries";
+import { canEditInventoryItem, InventoryForm } from "@/features/inventory";
 import { ErrorState } from "@/components/shared/ErrorState";
 
 export const metadata = {

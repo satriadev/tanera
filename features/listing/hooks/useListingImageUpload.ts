@@ -5,6 +5,7 @@ import imageCompression from "browser-image-compression";
 
 import { createBrowserClient } from "@supabase/ssr";
 import { clientEnv } from "@/lib/config/env";
+import { logger } from "@/lib/logger";
 import {
   IMAGE_MAX_DIMENSION_PX,
   IMAGE_COMPRESSION_QUALITY,
@@ -140,6 +141,12 @@ export function useListingImageUpload({
             });
 
           if (uploadError) {
+            // Pesan ke pengguna tetap generik; alasan sebenarnya hanya ke log.
+            logger.error("listing: unggah foto gagal", {
+              error: uploadError.message,
+              status: uploadError.status,
+              path: storagePath,
+            });
             setImages((prev) =>
               prev.map((img) =>
                 img.localId === localId
@@ -160,7 +167,11 @@ export function useListingImageUpload({
               img.localId === localId ? { ...img, storagePath, status: "done" } : img,
             ),
           );
-        } catch {
+        } catch (error) {
+          logger.error("listing: proses kompresi foto gagal", {
+            error: error instanceof Error ? error.message : String(error),
+            name: file.name,
+          });
           setImages((prev) =>
             prev.map((img) =>
               img.localId === localId

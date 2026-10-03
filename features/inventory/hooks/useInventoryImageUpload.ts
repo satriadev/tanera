@@ -5,6 +5,7 @@ import imageCompression from "browser-image-compression";
 import { createBrowserClient } from "@supabase/ssr";
 
 import { clientEnv } from "@/lib/config/env";
+import { logger } from "@/lib/logger";
 import {
   IMAGE_MAX_DIMENSION_PX,
   IMAGE_COMPRESSION_QUALITY,
@@ -15,15 +16,19 @@ import { INVENTORY_STORAGE_BUCKET } from "../constants";
 
 type UseInventoryImageUploadOptions = {
   userId: string;
+  /** `image_path` yang tersimpan — dikirim kembali ke database. */
   initialPath?: string | null;
+  /** URL absolut untuk pratinjau (bucket privat → URL bertanda tangan). */
+  initialPreviewUrl?: string | null;
 };
 
 export function useInventoryImageUpload({
   userId,
   initialPath,
+  initialPreviewUrl,
 }: UseInventoryImageUploadOptions) {
   const [storagePath, setStoragePath] = useState<string | null>(initialPath ?? null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(initialPath ?? null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(initialPreviewUrl ?? null);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,6 +81,12 @@ export function useInventoryImageUpload({
           });
 
         if (uploadError) {
+          // Pesan ke pengguna tetap generik; alasan sebenarnya hanya ke log.
+          logger.error("inventory: unggah foto gagal", {
+            error: uploadError.message,
+            status: uploadError.status,
+            path: newStoragePath,
+          });
           setError("Gambar gagal diunggah. Coba lagi.");
           setIsUploading(false);
           return;
@@ -83,7 +94,11 @@ export function useInventoryImageUpload({
 
         setStoragePath(newStoragePath);
         setIsUploading(false);
-      } catch {
+      } catch (error) {
+        logger.error("inventory: proses kompresi foto gagal", {
+          error: error instanceof Error ? error.message : String(error),
+          name: file.name,
+        });
         setError("Terjadi kesalahan saat memproses gambar.");
         setIsUploading(false);
       }

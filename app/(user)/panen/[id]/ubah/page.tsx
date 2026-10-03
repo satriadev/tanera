@@ -1,12 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { requireVerifiedPage } from "@/lib/auth/guards";
-import {
-  getOwnListing,
-  getCategories,
-  canEditListing,
-  ListingForm,
-} from "@/features/listing";
+import { getOwnListing } from "@/features/listing/server/queries";
+import { getCategories, canEditListing, ListingForm } from "@/features/listing";
+
 import { ErrorState } from "@/components/shared/ErrorState";
 
 export const metadata = {

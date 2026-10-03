@@ -9,17 +9,13 @@
  *
  * Form TIDAK BOLEH gagal bila panel ini gagal/kosong.
  */
-export function PriceHintPanel({
-  categoryId: _categoryId,
-  unit: _unit,
-  pricePerUnit: _pricePerUnit,
-  tradeMode: _tradeMode,
-}: {
+export function PriceHintPanel(props: {
   categoryId: string | null;
   unit: string | null;
   pricePerUnit: number | null;
   tradeMode: "sell" | "barter" | "both" | null;
 }) {
+  void props;
   // TODO(Juli): ganti dengan panel estimasi harga asli dari get_price_range
   // Saat ini tidak menampilkan apa-apa agar form tetap berfungsi.
   return null;

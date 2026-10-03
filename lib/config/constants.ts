@@ -109,6 +109,13 @@ export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 export const AVATAR_MAX_BYTES = 1 * 1024 * 1024;
 export const AVATAR_MAX_DIMENSION_PX = 512;
 
+/**
+ * Masa berlaku URL bertanda tangan untuk bucket privat (`inventory-images`,
+ * `plant-scans`). Cukup untuk satu sesi browsing; foto dibuat ulang setiap
+ * halaman dimuat — lihat `features/inventory/server/queries.ts`.
+ */
+export const SIGNED_IMAGE_URL_TTL_SECONDS = 3600;
+
 export const IMAGE_MAX_DIMENSION_PX = 1600;
 export const IMAGE_COMPRESSION_QUALITY = 0.8;
 export const IMAGE_ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;

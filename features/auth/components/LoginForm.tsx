@@ -19,7 +19,10 @@ export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
-  const [formError, setFormError] = useState<string | null>(null);
+  const errorParam = searchParams.get("error");
+  const [formError, setFormError] = useState<string | null>(
+    errorParam ? authErrorMessage({ code: errorParam }) : null,
+  );
 
   const {
     register,
@@ -49,7 +52,7 @@ export function LoginForm() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <FormError message={formError} />
 
-        <FormField id="email" label="Email" required error={errors.email?.message}>
+        <FormField id="email" label="Email" error={errors.email?.message}>
           <Input
             id="email"
             type="email"
@@ -63,7 +66,7 @@ export function LoginForm() {
         <FormField
           id="password"
           label="Password"
-          required
+
           error={errors.password?.message}
         >
           <Input

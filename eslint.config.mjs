@@ -62,6 +62,29 @@ const eslintConfig = [
     rules: { "no-restricted-properties": "off" },
   },
 
+  /* --- Kontrak publik fitur: pengecualian untuk kode server di app/ ------
+   * `server/queries.ts` diawali `import "server-only"`, jadi tidak boleh
+   * melewati `index.ts` (barrel-nya aman untuk Client Component). Halaman,
+   * Server Action, dan Route Handler di `app/` boleh mengimpor queries fitur
+   * langsung; sisanya tetap memakai `@/features/<nama>` (SPEC.md §6.3). */
+  {
+    files: ["app/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@/features/[^/]+/(?!server/queries$)",
+              message:
+                "Impor dari kontrak publik fitur (@/features/<nama>), bukan dari dalamnya. `@/features/<nama>/server/queries` adalah satu-satunya pengecualian untuk kode server. Lihat SPEC.md §6.2.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   /* --- Pengecualian: hanya cron & webhook boleh memakai klien admin --- */
   {
     files: ["app/api/cron/**/*.ts", "app/api/webhooks/**/*.ts"],
@@ -71,7 +94,7 @@ const eslintConfig = [
         {
           patterns: [
             {
-              group: ["@/features/*/*"],
+              regex: "^@/features/[^/]+/(?!server/queries$)",
               message:
                 "Impor dari kontrak publik fitur (@/features/<nama>), bukan dari dalamnya.",
             },

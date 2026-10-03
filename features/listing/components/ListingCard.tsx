@@ -28,6 +28,7 @@ import { ImageSlot } from "@/components/shared/ImageSlot";
 import { Money } from "@/components/shared/Money";
 import { Quantity } from "@/components/shared/Quantity";
 import { TradeModeLabel } from "@/components/shared/TradeModeLabel";
+import { publicStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 import { setListingStatus } from "../server/actions";
 import type { OwnListing } from "../types";
 
@@ -100,7 +101,13 @@ export function ListingCard({ listing }: { listing: OwnListing }) {
       {/* Foto */}
       <div className="w-full shrink-0 sm:w-32 md:w-40">
         <ImageSlot
-          image={{ src: listing.images[0]?.storagePath ?? null, alt: listing.title }}
+          image={{
+            src: publicStorageUrl(
+              STORAGE_BUCKETS.listingImages,
+              listing.images[0]?.storagePath,
+            ),
+            alt: listing.title,
+          }}
           ratio="4/3"
           sizes="(min-width: 640px) 160px, 100vw"
           showHint={false}
