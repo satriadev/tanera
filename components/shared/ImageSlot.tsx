@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ImageIcon } from "lucide-react";
 
 import { isRemoteImageSrc } from "@/lib/storage";
+import { RemoteImage } from "@/components/shared/RemoteImage";
 import { cn } from "@/lib/utils";
 
 /**
@@ -66,6 +67,18 @@ export function ImageSlot({
   showHint?: boolean;
   className?: string;
 }) {
+  const placeholder = (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-brand p-4 text-center">
+      <ImageIcon
+        className="size-5 shrink-0 text-surface-brand-foreground/50"
+        aria-hidden="true"
+      />
+      {showHint ? (
+        <p className="max-w-xs text-caption text-muted-foreground">{image.alt}</p>
+      ) : null}
+    </div>
+  );
+
   return (
     <div
       className={cn(
@@ -79,13 +92,11 @@ export function ImageSlot({
     >
       {image.src ? (
         isRemoteImageSrc(image.src) ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <RemoteImage
             src={image.src}
             alt={image.alt}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            className="absolute inset-0 size-full object-cover"
+            priority={priority}
+            fallback={placeholder}
           />
         ) : (
           <Image
@@ -98,15 +109,7 @@ export function ImageSlot({
           />
         )
       ) : (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
-          <ImageIcon
-            className="size-5 shrink-0 text-surface-brand-foreground/50"
-            aria-hidden="true"
-          />
-          {showHint ? (
-            <p className="max-w-xs text-caption text-muted-foreground">{image.alt}</p>
-          ) : null}
-        </div>
+        placeholder
       )}
     </div>
   );
