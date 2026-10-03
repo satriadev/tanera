@@ -29,6 +29,7 @@ export function RelativeTime({
       dateTime={toIsoString(value)}
       title={formatDateTime(value)}
       className={cn("text-caption text-muted-foreground", className)}
+      suppressHydrationWarning
     >
       {variant === "smart" ? formatSmartTimestamp(value) : formatRelative(value)}
     </time>

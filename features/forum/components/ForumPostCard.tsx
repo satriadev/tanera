@@ -65,8 +65,8 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
 
   return (
     <article className="group relative rounded-xl border border-border bg-surface p-4 transition-all duration-200 hover:border-border-strong hover:shadow-sm sm:p-5">
-      {/* Header Baris Penulis */}
-      <div className="flex items-center justify-between gap-3">
+      {/* Header Baris Penulis & Badges */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href={post.author.username ? `/profil/${post.author.username}` : "#"}
@@ -98,12 +98,12 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
 
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
               {post.author.areaLabel ? (
-                <span className="flex items-center gap-0.5 truncate">
+                <span className="flex max-w-[120px] items-center gap-0.5 truncate sm:max-w-none">
                   <MapPin className="size-3 shrink-0 text-muted-foreground" />
                   {post.author.areaLabel}
                 </span>
               ) : null}
-              <span className="flex items-center gap-1">
+              <span className="flex shrink-0 items-center gap-1">
                 <Clock className="size-3 shrink-0" />
                 <RelativeTime value={post.createdAt} variant="smart" />
               </span>
@@ -112,23 +112,23 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
         </div>
 
         {/* Badges / Status */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {/* Tipe badge */}
           {isTip ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
               <Lightbulb className="size-3" />
-              <span className="hidden sm:inline">Tips Berbagi</span>
+              <span>Tips Berbagi</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
               <HelpCircle className="size-3" />
-              <span className="hidden sm:inline">Tanya Masalah</span>
+              <span>Tanya Masalah</span>
             </span>
           )}
 
           {/* Kategori */}
           {post.category ? (
-            <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex items-center whitespace-nowrap rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
               {post.category.name}
             </span>
           ) : null}

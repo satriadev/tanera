@@ -211,10 +211,15 @@ function CommentItem({
   };
 
   return (
-    <div className={cn("group", isReply && "ml-10 sm:ml-14")}>
+    <div
+      className={cn(
+        "group",
+        isReply && "ml-3.5 border-l-2 border-border/70 pl-2 sm:ml-8 sm:pl-3 md:ml-12",
+      )}
+    >
       <div
         className={cn(
-          "rounded-xl border p-4 transition-colors",
+          "rounded-xl border p-3.5 transition-colors sm:p-4",
           isAccepted ? "border-primary/30 bg-brand-50" : "border-border bg-surface",
           comment.isAiGenerated && "border-info/30 bg-info/5",
         )}
@@ -330,7 +335,7 @@ function CommentItem({
 
       {/* Kotak balas */}
       {showReplyBox && (
-        <div className="ml-10 mt-2 sm:ml-14">
+        <div className="ml-3.5 mt-2 sm:ml-8 md:ml-12">
           <CommentBox
             postId={postId}
             parentId={comment.id}
