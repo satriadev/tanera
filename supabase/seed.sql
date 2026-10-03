@@ -211,24 +211,33 @@ on conflict (user_id) do nothing;
 -- 2. Acuan harga pasar
 -- ============================================================================
 
+-- Data ASLI: PIHPS Nasional, Bank Indonesia — rata-rata nasional pasar
+-- tradisional, potret 1 Oktober 2026 pukul 11.15 WIB (dikutip Liputan6,
+-- "Harga Pangan 1 Oktober 2026: Cabai Rawit Merah Tembus Rp 105.450 per Kg").
+-- Panel Harga Badan Pangan sedang dalam pemeliharaan saat seed ini ditulis.
+--
+-- PIHPS hanya memantau komoditas strategis, jadi hanya tiga kategori yang
+-- punya baris di sini. Kategori lain SENGAJA tidak diisi: get_price_range()
+-- jatuh ke categories.reference_price_per_unit dan menandainya
+-- `acuan_internal`, bukan berpura-pura punya data pasar.
+--
+-- Satu kategori Tanera mencakup beberapa varietas PIHPS; rentangnya adalah
+-- varietas termurah s/d termahal, rata-ratanya nilai tengah keduanya:
+--   cabai-rawit : rawit hijau 65.450 · rawit merah 105.450
+--   cabai-merah : merah besar 56.750 · merah keriting 81.150
+--   telur-ayam  : telur ayam ras segar 29.250
 insert into public.price_references (
   category_id, region_code, source, price_min, price_max, price_avg, unit, observed_at
 )
-select
-  c.id,
-  '3374',
-  'panel_harga_contoh',
-  (c.reference_price_per_unit * 0.85)::bigint,
-  (c.reference_price_per_unit * 1.15)::bigint,
-  c.reference_price_per_unit,
-  c.default_unit,
-  now() - (interval '1 day' * g.n)
-from public.categories c
-cross join generate_series(0, 1) as g (n)
-where c.slug in (
-  'cabai-rawit', 'cabai-merah', 'tomat', 'kangkung', 'bayam', 'selada',
-  'pakcoy', 'telur-ayam', 'telur-bebek', 'jahe', 'kunyit', 'pisang'
-)
+select c.id, 'nasional', 'pihps_bi', v.price_min, v.price_max, v.price_avg, 'kg'::public.listing_unit,
+       timestamptz '2026-10-01 11:15:00+07'
+from (
+  values
+    ('cabai-rawit', 65450, 105450, 85450),
+    ('cabai-merah', 56750,  81150, 68950),
+    ('telur-ayam',  29250,  29250, 29250)
+) as v (slug, price_min, price_max, price_avg)
+join public.categories c on c.slug = v.slug
 on conflict do nothing;
 
 -- ============================================================================
@@ -258,13 +267,13 @@ from (values
   -- Bu Sri — cabai & sayur daun, campuran jual dan barter
   ('22222222-2222-4222-8222-000000000001'::uuid, '11111111-1111-4111-8111-111111111101'::uuid,
    'Cabai rawit merah petik pagi', 'Dipetik pagi ini dari 12 pot di gang depan rumah. Pedas, kulit masih kencang.',
-   'cabai-rawit', 'kg', 3.5, 'both', 62000, 62000, 0, 2, 'active'),
+   'cabai-rawit', 'kg', 3.5, 'both', 105000, 105000, 0, 2, 'active'),
   ('22222222-2222-4222-8222-000000000002'::uuid, '11111111-1111-4111-8111-111111111101'::uuid,
    'Kangkung cabut segar', 'Satu ikat sekitar 250 gram. Belum dicuci supaya tahan lebih lama.',
    'kangkung', 'ikat', 24, 'sell', 3500, null, 0, 1, 'active'),
   ('22222222-2222-4222-8222-000000000003'::uuid, '11111111-1111-4111-8111-111111111101'::uuid,
    'Cabai merah besar', 'Panen kemarin. Cocok untuk sambal goreng.',
-   'cabai-merah', 'kg', 2, 'barter', null, 45000, 1, 3, 'active'),
+   'cabai-merah', 'kg', 2, 'barter', null, 57000, 1, 3, 'active'),
 
   -- Pak Dedi — bumbu dapur & umbi, pemasok paling aktif
   ('22222222-2222-4222-8222-000000000004'::uuid, '11111111-1111-4111-8111-111111111103'::uuid,
@@ -383,9 +392,9 @@ from (values
 
   -- Bu Sri
   ('33333333-3333-4333-8333-000000000008'::uuid, '11111111-1111-4111-8111-111111111101'::uuid,
-   'Cabai rawit merah', 'cabai-rawit', 'kg', 3.5, 62000, null, '22222222-2222-4222-8222-000000000001'::uuid),
+   'Cabai rawit merah', 'cabai-rawit', 'kg', 3.5, 105000, null, '22222222-2222-4222-8222-000000000001'::uuid),
   ('33333333-3333-4333-8333-000000000009'::uuid, '11111111-1111-4111-8111-111111111101'::uuid,
-   'Cabai merah besar', 'cabai-merah', 'kg', 2, 45000, null, '22222222-2222-4222-8222-000000000003'::uuid),
+   'Cabai merah besar', 'cabai-merah', 'kg', 2, 57000, null, '22222222-2222-4222-8222-000000000003'::uuid),
 
   -- Pak Joko
   ('33333333-3333-4333-8333-00000000000a'::uuid, '11111111-1111-4111-8111-111111111105'::uuid,
@@ -442,7 +451,7 @@ insert into public.transactions (
    '22222222-2222-4222-8222-000000000001'::uuid,
    '11111111-1111-4111-8111-111111111101'::uuid,
    '11111111-1111-4111-8111-111111111102'::uuid,
-   1, 62000, 62000, 1240, 'held', now() - interval '2 days', null),
+   1, 105000, 105000, 2100, 'held', now() - interval '2 days', null),
 
   -- (D) Dalam perjalanan
   ('44444444-4444-4444-8444-00000000000d'::uuid, 'sale', 'in_transit',
@@ -489,7 +498,7 @@ insert into public.agreements (
   -- (C) terkunci
   ('55555555-5555-4555-8555-00000000000c'::uuid, '44444444-4444-4444-8444-00000000000c'::uuid,
    1, 'locked',
-   '{"quantity": 1, "unit": "kg", "unitPrice": 62000, "totalAmount": 62000, "serviceFee": 1240}'::jsonb,
+   '{"quantity": 1, "unit": "kg", "unitPrice": 105000, "totalAmount": 105000, "serviceFee": 2100}'::jsonb,
    'seller_delivery', now() + interval '6 hours',
    '11111111-1111-4111-8111-111111111102'::uuid, now() - interval '2 days', now() - interval '2 days'),
 
@@ -511,7 +520,7 @@ insert into public.agreements (
   ('55555555-5555-4555-8555-00000000000f'::uuid, '44444444-4444-4444-8444-00000000000f'::uuid,
    1, 'locked',
    '{"supplierSide": [{"name": "Pepaya california", "quantity": 5, "unit": "kg", "value": 60000}],
-     "buyerSide": [{"name": "Cabai rawit merah", "quantity": 1, "unit": "kg", "value": 62000}],
+     "buyerSide": [{"name": "Cabai rawit merah", "quantity": 0.6, "unit": "kg", "value": 63000}],
      "balancePayment": null}'::jsonb,
    'seller_delivery', now() - interval '14 days',
    '11111111-1111-4111-8111-111111111101'::uuid, now() - interval '14 days', now() - interval '15 days'),
@@ -582,10 +591,10 @@ insert into public.barter_offers (
   gap_amount, gap_percent, verdict, recommendation_kind, recommendation,
   balance_payment_amount, balance_payer_id, warning_acknowledged, arbiter_model, created_at
 ) values
-  -- (F) seimbang: selisih 2.000 dari 62.000 = 3,2%
+  -- (F) seimbang: selisih 3.000 dari 63.000 = 4,8%
   ('66666666-6666-4666-8666-000000000001'::uuid, '44444444-4444-4444-8444-00000000000f'::uuid,
-   5, 62000, 60000, -2000, 3.23, 'balanced', 'none',
-   '{"kind": "none", "reason": "Selisih nilai hanya 3% — sudah cukup seimbang untuk ditukar langsung."}'::jsonb,
+   5, 63000, 60000, -3000, 4.76, 'balanced', 'none',
+   '{"kind": "none", "reason": "Selisih nilai hanya 5% — sudah cukup seimbang untuk ditukar langsung."}'::jsonb,
    0, null, false, 'gemini-3.1-flash-lite', now() - interval '15 days'),
 
   -- (G) condong ke supplier: 54.000 vs 64.000 = 15,6% → saran uang penyeimbang
@@ -601,7 +610,7 @@ insert into public.barter_offer_items (
   reference_value_per_unit_snapshot
 ) values
   ('66666666-6666-4666-8666-000000000001'::uuid, '33333333-3333-4333-8333-000000000008'::uuid,
-   'Cabai rawit merah', 'kg', 1, 62000),
+   'Cabai rawit merah', 'kg', 0.6, 105000),
   ('66666666-6666-4666-8666-000000000002'::uuid, '33333333-3333-4333-8333-000000000004'::uuid,
    'Pisang kepok', 'kg', 3, 18000)
 on conflict do nothing;
@@ -613,7 +622,7 @@ insert into public.payments (
   amount, status, method, paid_at, created_at
 ) values
   ('77777777-7777-4777-8777-000000000001'::uuid, '44444444-4444-4444-8444-00000000000c'::uuid,
-   'midtrans', 'TNR-CONTOH-0001', 'mt-contoh-0001', 62000, 'paid', 'qris',
+   'midtrans', 'TNR-CONTOH-0001', 'mt-contoh-0001', 105000, 'paid', 'qris',
    now() - interval '2 days', now() - interval '2 days'),
   ('77777777-7777-4777-8777-000000000002'::uuid, '44444444-4444-4444-8444-00000000000d'::uuid,
    'midtrans', 'TNR-CONTOH-0002', 'mt-contoh-0002', 64000, 'paid', 'bank_transfer',
@@ -631,7 +640,7 @@ insert into public.escrow_ledger (
   transaction_id, kind, amount, actor_id, reason, payment_id, created_at
 ) values
   -- (C) ditahan
-  ('44444444-4444-4444-8444-00000000000c'::uuid, 'hold', 62000, null,
+  ('44444444-4444-4444-8444-00000000000c'::uuid, 'hold', 105000, null,
    'Dana ditahan dari pembayaran TNR-CONTOH-0001',
    '77777777-7777-4777-8777-000000000001'::uuid, now() - interval '2 days'),
 

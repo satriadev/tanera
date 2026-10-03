@@ -18,7 +18,7 @@ export const sampleListings: readonly ListingPreview[] = [
     unit: "kg",
     quantityAvailable: 3.5,
     tradeMode: "both",
-    pricePerUnit: 62000,
+    pricePerUnit: 105000,
     areaLabel: "Tembalang, Semarang",
     distanceM: 1820,
     supplierName: "Sri Kusuma Dewi",
