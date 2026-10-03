@@ -45,3 +45,5 @@ next-env.d.ts
 CLAUDE.md
 DATABASE.md
 SPEC.md
+/agents
+/docs

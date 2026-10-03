@@ -45,4 +45,3 @@ export async function GET(request: NextRequest) {
   fallbackUrl.searchParams.set("error", "otp_expired");
   return NextResponse.redirect(fallbackUrl);
 }
-

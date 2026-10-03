@@ -22,4 +22,4 @@ export default async function DaftarPage() {
       <SignUpForm />
     </div>
   );
-}
+}

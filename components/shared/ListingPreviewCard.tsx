@@ -32,7 +32,11 @@ export type ListingPreview = {
   distanceM: number;
   supplierName: string;
   supplierTrustScore: number;
-  /** Nama berkas di /public/listings. Kosong = tampilkan tempat kosong. */
+  /**
+   * Foto panen. Path di `/public` maupun URL absolut dari Supabase Storage
+   * sama-sama sah — lihat `components/shared/ImageSlot.tsx`. Kosong = tampilkan
+   * tempat kosong.
+   */
   imagePath?: string | null;
 };
 

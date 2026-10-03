@@ -13,7 +13,6 @@ import {
   Wind,
 } from "lucide-react";
 
-
 import { PageHeader, Section } from "@/components/layout/PageHeader";
 import { AiNotice } from "@/components/shared/AiNotice";
 import { ListingPreviewCard } from "@/components/shared/ListingPreviewCard";
@@ -147,7 +146,7 @@ export default async function HomePage() {
             <AiNotice
               feature="logisticsAdvice"
               source="Berdasarkan prakiraan BMKG rute pengantaran, diperbarui 25 menit lalu."
-              className="h-full flex flex-col justify-between"
+              className="flex h-full flex-col justify-between"
             >
               <div className="space-y-2">
                 <p className="text-body-strong text-foreground">
@@ -192,7 +191,7 @@ export default async function HomePage() {
                   <FileSignature className="size-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <p className="text-body-strong truncate">
+                  <p className="truncate text-body-strong">
                     Tawaran Barter: 2 kg Tomat Ceri
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -226,11 +225,12 @@ export default async function HomePage() {
                   <PackageCheck className="size-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <p className="text-body-strong truncate">
+                  <p className="truncate text-body-strong">
                     Pesanan #TRX-9481: Cabai Rawit Merah (1 kg)
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    Penjual <span className="font-medium text-foreground">Sri Kusuma Dewi</span>.
+                    Penjual{" "}
+                    <span className="font-medium text-foreground">Sri Kusuma Dewi</span>.
                     Dana escrow siap dilepaskan.
                   </p>
                 </div>
@@ -308,24 +308,24 @@ export default async function HomePage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <h3 className="text-body-strong group-hover:text-primary transition-colors line-clamp-2">
+                  <h3 className="line-clamp-2 text-body-strong transition-colors group-hover:text-primary">
                     {post.title}
                   </h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2">
+                  <p className="line-clamp-2 text-sm text-muted-foreground">
                     {post.snippet}
                   </p>
                 </div>
               </div>
 
               <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-caption text-muted-foreground">
-                <span className="truncate max-w-[130px]">{post.area}</span>
+                <span className="max-w-[130px] truncate">{post.area}</span>
 
                 <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1 text-numeric font-medium text-foreground">
+                  <span className="text-numeric flex items-center gap-1 font-medium text-foreground">
                     <Flame className="size-3.5 text-danger" aria-hidden="true" />
                     {post.weeklyUpvotes}
                   </span>
-                  <span className="flex items-center gap-1 text-numeric">
+                  <span className="text-numeric flex items-center gap-1">
                     <MessageSquare className="size-3.5" aria-hidden="true" />
                     {post.commentsCount}
                   </span>
