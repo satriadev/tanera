@@ -6,6 +6,7 @@ import { Quantity } from "@/components/shared/Quantity";
 import { TradeModeLabel } from "@/components/shared/TradeModeLabel";
 import { UserChip } from "@/components/shared/UserChip";
 import { Distance } from "@/components/shared/Distance";
+import { publicStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 import type { ListingSummary } from "../types";
 
 /**
@@ -23,7 +24,7 @@ export function MarketplaceCard({ listing }: { listing: ListingSummary }) {
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
         <ImageSlot
           image={{
-            src: listing.imagePath,
+            src: publicStorageUrl(STORAGE_BUCKETS.listingImages, listing.imagePath),
             alt: listing.title,
           }}
           ratio="4/3"

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Sprout, Warehouse } from "lucide-react";
 
 import { requireVerifiedPage } from "@/lib/auth/guards";
-import { listMyInventory, InventoryList } from "@/features/inventory";
+import { listMyInventory } from "@/features/inventory/server/queries";
+import { InventoryList } from "@/features/inventory";
 import { ListSkeleton } from "@/components/shared/Skeletons";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 

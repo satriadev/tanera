@@ -18,7 +18,14 @@ export type InventoryItem = {
   unit: ListingUnit;
   quantity: number;
   referenceValuePerUnit: number;
+  /** `storage_path` apa adanya — inilah yang dikirim balik ke database. */
   imagePath: string | null;
+  /**
+   * URL absolut siap tampil. Bucket `inventory-images` privat, jadi URL-nya
+   * dibuat di server lewat `createSignedUrl` — null bila foto tidak ada atau
+   * URL gagal dibuat. Jangan pernah kirim `imagePath` ke `next/image`.
+   */
+  imageUrl: string | null;
   note: string | null;
   /** Bila ada: item ini berasal dari listing barter. */
   linkedListingId: string | null;

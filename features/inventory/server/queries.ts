@@ -3,11 +3,44 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { SIGNED_IMAGE_URL_TTL_SECONDS } from "@/lib/config/constants";
 import { mapRowToInventoryItem } from "./mappers";
+import { INVENTORY_STORAGE_BUCKET } from "../constants";
 import { getMockInventoryItems, getMockInventoryItem } from "./mock";
 import type { InventoryItem } from "../types";
 
 const USE_MOCK = !process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("supabase.co");
+
+/**
+ * Bucket `inventory-images` privat (SPEC.md §8.4): tidak ada URL publiknya.
+ * Karena itu foto hanya bisa ditampilkan lewat URL bertanda tangan yang dibuat
+ * di server. Kegagalan membuat URL tidak boleh menggagalkan seluruh halaman —
+ * foto ditandai `imageUrl: null` dan kartu menampilkan tempat kosong.
+ */
+async function withSignedImageUrls(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  items: InventoryItem[],
+): Promise<InventoryItem[]> {
+  return Promise.all(
+    items.map(async (item) => {
+      if (!item.imagePath) return item;
+
+      const { data, error } = await supabase.storage
+        .from(INVENTORY_STORAGE_BUCKET)
+        .createSignedUrl(item.imagePath, SIGNED_IMAGE_URL_TTL_SECONDS);
+
+      if (error || !data) {
+        logger.warn("inventory: URL foto bertanda tangan gagal dibuat", {
+          error: error?.message,
+          itemId: item.id,
+        });
+        return { ...item, imageUrl: null };
+      }
+
+      return { ...item, imageUrl: data.signedUrl };
+    }),
+  );
+}
 
 /**
  * Daftar semua item inventaris milik pengguna.
@@ -47,14 +80,17 @@ export async function listMyInventory(userId: string): Promise<InventoryItem[]> 
     throw new AppError("UNKNOWN");
   }
 
-  return (data ?? []).map((row) =>
-    mapRowToInventoryItem({
-      ...row,
-      category_name:
-        (Array.isArray(row.categories)
-          ? row.categories[0]?.name
-          : (row.categories as unknown as { name: string } | null)?.name) ?? "",
-    } as unknown as Parameters<typeof mapRowToInventoryItem>[0]),
+  return withSignedImageUrls(
+    supabase,
+    (data ?? []).map((row) =>
+      mapRowToInventoryItem({
+        ...row,
+        category_name:
+          (Array.isArray(row.categories)
+            ? row.categories[0]?.name
+            : (row.categories as unknown as { name: string } | null)?.name) ?? "",
+      } as unknown as Parameters<typeof mapRowToInventoryItem>[0]),
+    ),
   );
 }
 
@@ -98,11 +134,15 @@ export async function getInventoryItem(
     throw new AppError("UNKNOWN");
   }
 
-  return mapRowToInventoryItem({
-    ...data,
-    category_name:
-      (Array.isArray(data.categories)
-        ? data.categories[0]?.name
-        : (data.categories as unknown as { name: string } | null)?.name) ?? "",
-  } as unknown as Parameters<typeof mapRowToInventoryItem>[0]);
+  const [item] = await withSignedImageUrls(supabase, [
+    mapRowToInventoryItem({
+      ...data,
+      category_name:
+        (Array.isArray(data.categories)
+          ? data.categories[0]?.name
+          : (data.categories as unknown as { name: string } | null)?.name) ?? "",
+    } as unknown as Parameters<typeof mapRowToInventoryItem>[0]),
+  ]);
+
+  return item;
 }

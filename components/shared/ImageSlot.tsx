@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ImageIcon } from "lucide-react";
 
+import { isRemoteImageSrc } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,7 +9,7 @@ import { cn } from "@/lib/utils";
  *
  * Satu komponen untuk dua keadaan:
  *
- *   · `src` ada     → dirender `next/image` dengan `fill`
+ *   · `src` ada     → gambar dirender
  *   · `src` kosong  → kotak bertanda yang menyebutkan gambar apa yang
  *                     seharusnya ada di situ
  *
@@ -18,10 +19,19 @@ import { cn } from "@/lib/utils";
  *
  * Mengisi gambar nanti cukup menambahkan `src` di `lib/content/landing.ts`;
  * markup halaman tidak perlu disentuh.
+ *
+ * Dua cara supplying gambar, keduanya sah:
+ *
+ *   · path lokal di `/public` (aset landing) → `next/image`
+ *   · URL absolut dari Supabase Storage → `<img>` biasa. `next/image`
+ *     mengunduh ulang gambar lewat server optimizer, sedangkan foto
+ *     inventaris dilayani dari URL bertanda tangan yang hanya berlaku
+ *     singkat — permintaan optimizer tidak membawa sesi itu. `remotePatterns`
+ *     juga sengaja kosong; lihat `next.config.ts`.
  */
 
 export type ImageSlotData = {
-  /** Path di `/public`, mis. `/landing/hero.jpg`. Null = belum ada. */
+  /** Path di `/public`, URL absolut, atau `null` = belum ada. */
   src: string | null;
   /** Teks alternatif. Wajib — juga dipakai sebagai keterangan pada kotak. */
   alt: string;
@@ -68,14 +78,25 @@ export function ImageSlot({
       )}
     >
       {image.src ? (
-        <Image
-          src={image.src}
-          alt={image.alt}
-          fill
-          sizes={sizes}
-          priority={priority}
-          className="object-cover"
-        />
+        isRemoteImageSrc(image.src) ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={image.src}
+            alt={image.alt}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <Image
+            src={image.src}
+            alt={image.alt}
+            fill
+            sizes={sizes}
+            priority={priority}
+            className="object-cover"
+          />
+        )
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
           <ImageIcon

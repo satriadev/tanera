@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ImageSlot } from "@/components/shared/ImageSlot";
+import { publicStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
 export function ListingGallery({
@@ -13,7 +14,10 @@ export function ListingGallery({
 }) {
   const [selectedIndex, setSelectedIndex] = React.useState(0);
 
-  const activeImage = images[selectedIndex]?.storagePath ?? null;
+  const activeImage = publicStorageUrl(
+    STORAGE_BUCKETS.listingImages,
+    images[selectedIndex]?.storagePath,
+  );
 
   return (
     <div className="space-y-3">
@@ -54,7 +58,7 @@ export function ListingGallery({
             >
               <ImageSlot
                 image={{
-                  src: img.storagePath,
+                  src: publicStorageUrl(STORAGE_BUCKETS.listingImages, img.storagePath),
                   alt: `${title} thumbnail ${idx + 1}`,
                 }}
                 ratio="1/1"

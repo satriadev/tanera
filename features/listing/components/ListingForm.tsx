@@ -26,6 +26,7 @@ import { createListing, updateListing } from "../server/actions";
 import { useListingImageUpload } from "../hooks/useListingImageUpload";
 import { ListingImageUploader } from "./ListingImageUploader";
 import { PriceHintPanel } from "./PriceHintPanel";
+import { publicStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 import type { OwnListing } from "../types";
 
 type Category = {
@@ -191,7 +192,7 @@ export function ListingForm({
     distanceM: 0,
     supplierName: "Anda",
     supplierTrustScore: 70,
-    imagePath: uploadedPaths[0] ?? null,
+    imagePath: publicStorageUrl(STORAGE_BUCKETS.listingImages, uploadedPaths[0]),
   };
 
   return (

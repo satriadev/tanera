@@ -82,6 +82,7 @@ export function InventoryForm({
   } = useInventoryImageUpload({
     userId,
     initialPath: initialData?.imagePath,
+    initialPreviewUrl: initialData?.imageUrl,
   });
 
   // Sinkron storagePath ke Form
