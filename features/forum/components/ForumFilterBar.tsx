@@ -197,7 +197,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
                   )}
                 >
                   {sort.id === "weekly_hits" ? (
-                    <Flame className="size-3 text-orange-500" />
+                    <Flame className="size-3 text-warning" />
                   ) : null}
                   {sort.id === "terbaru" ? <Clock className="size-3" /> : null}
                   <span>{sort.label}</span>

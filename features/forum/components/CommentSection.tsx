@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { TrustScore } from "@/components/shared/TrustScore";
 import { RelativeTime } from "@/components/shared/RelativeTime";
 import { cn } from "@/lib/utils";
+import { ReportButton } from "@/features/moderation";
 import type { ForumComment } from "../types";
 import {
   toggleCommentVoteAction,
@@ -312,6 +313,13 @@ function CommentItem({
               Balas
             </button>
           )}
+
+          {/* Laporkan — FRM-10. Bukan untuk komentar sendiri atau jawaban AI. */}
+          {currentUserId &&
+          !comment.isAiGenerated &&
+          comment.author.id !== currentUserId ? (
+            <ReportButton targetType="forum_comment" targetId={comment.id} />
+          ) : null}
 
           {/* Tandai Jawaban Terpilih */}
           {isAcceptable && (

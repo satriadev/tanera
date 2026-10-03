@@ -115,12 +115,12 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {/* Tipe badge */}
           {isTip ? (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-success/25 bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
               <Lightbulb className="size-3" />
               <span>Tips Berbagi</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-warning/30 bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-foreground">
               <HelpCircle className="size-3" />
               <span>Tanya Masalah</span>
             </span>
@@ -150,7 +150,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
       {/* Status Penyelesaian & AI */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {post.hasAcceptedAnswer ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+          <span className="inline-flex items-center gap-1 rounded-md border border-success/25 bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
             <CheckCircle2 className="size-3" />
             Solusi Terpilih
           </span>
@@ -160,7 +160,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
             Dijawab Warga
           </span>
         ) : post.state === "answered_by_ai" ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
+          <span className="inline-flex items-center gap-1 rounded-md border border-info/25 bg-info-soft px-2 py-0.5 text-[11px] font-medium text-info">
             <Bot className="size-3" />
             Dijawab AI
           </span>

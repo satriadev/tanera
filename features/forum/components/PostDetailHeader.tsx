@@ -18,6 +18,8 @@ import { TrustScore } from "@/components/shared/TrustScore";
 import { RelativeTime } from "@/components/shared/RelativeTime";
 import { cn } from "@/lib/utils";
 import type { ForumPost } from "../types";
+import { ReportButton } from "@/features/moderation";
+
 import { togglePostVoteAction } from "../server/actions";
 
 interface PostDetailHeaderProps {
@@ -79,12 +81,12 @@ export function PostDetailHeader({ post }: PostDetailHeaderProps) {
         {/* Badges baris atas */}
         <div className="flex flex-wrap items-center gap-2">
           {isTip ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-success/25 bg-success-soft px-3 py-1 text-xs font-semibold text-success">
               <Lightbulb className="size-3.5" aria-hidden="true" />
               Tips Berbagi
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-3 py-1 text-xs font-semibold text-foreground">
               <HelpCircle className="size-3.5" aria-hidden="true" />
               Tanya Masalah
             </span>
@@ -204,6 +206,8 @@ export function PostDetailHeader({ post }: PostDetailHeaderProps) {
             <span className="text-numeric">{post.commentCount}</span>
             <span>Komentar</span>
           </span>
+
+          <ReportButton targetType="forum_post" targetId={post.id} className="ml-auto" />
         </div>
       </div>
     </article>

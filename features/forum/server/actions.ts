@@ -28,8 +28,19 @@ export async function createForumPostAction(
       });
     }
 
-    const { kind, title, body, categoryId, imagePath } = parsed.data;
+    const { kind, title, body, categoryId, imagePath, diagnosisId } = parsed.data;
     const supabase = await createClient();
+
+    // Otorisasi: diagnosis yang dilampirkan harus milik penulis sendiri.
+    if (diagnosisId) {
+      const { data: diagnosis } = await supabase
+        .from("plant_diagnoses")
+        .select("id")
+        .eq("id", diagnosisId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!diagnosis) return err("FORBIDDEN");
+    }
 
     const { data, error } = await supabase
       .from("forum_posts")
@@ -40,6 +51,7 @@ export async function createForumPostAction(
         body: body.trim(),
         category_id: categoryId ?? null,
         image_path: imagePath ?? null,
+        diagnosis_id: diagnosisId ?? null,
         state: "open",
       })
       .select("id")

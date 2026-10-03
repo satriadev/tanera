@@ -76,9 +76,7 @@ export function DiagnosisResultCard({
       if (result.ok) {
         router.push(`/forum/${result.data.postId}`);
       } else {
-        // Stub belum tersedia — arahkan ke forum umum
-        setForumError(null);
-        router.push("/forum/baru");
+        setForumError(result.message);
       }
     });
   };

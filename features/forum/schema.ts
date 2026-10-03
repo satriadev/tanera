@@ -31,6 +31,8 @@ export const createForumPostSchema = z.object({
     .max(5000, "Isi kiriman maksimal 5000 karakter"),
   categoryId: z.string().uuid("Kategori tidak valid").optional().nullable(),
   imagePath: z.string().optional().nullable(),
+  /** DOC-07: kiriman `Tanyakan ke Warga` dari hasil Dokter Tanaman. */
+  diagnosisId: z.string().uuid("Diagnosis tidak valid").optional().nullable(),
 });
 
 export type CreateForumPostInput = z.infer<typeof createForumPostSchema>;

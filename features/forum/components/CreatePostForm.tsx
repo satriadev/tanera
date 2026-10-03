@@ -95,8 +95,8 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
                   "group relative flex items-start gap-3 rounded-lg border p-4 text-left transition-all",
                   isSelected
                     ? opt.color === "emerald"
-                      ? "border-emerald-400 bg-emerald-50 ring-2 ring-emerald-200"
-                      : "border-amber-400 bg-amber-50 ring-2 ring-amber-200"
+                      ? "border-success/40 bg-success-soft ring-2 ring-success/25"
+                      : "border-warning/50 bg-warning-soft ring-2 ring-warning/30"
                     : "border-border bg-surface hover:border-border-strong hover:bg-surface-muted",
                 )}
                 aria-pressed={isSelected}
@@ -106,8 +106,8 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
                     "mt-0.5 shrink-0 rounded-md p-1.5",
                     isSelected
                       ? opt.color === "emerald"
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-amber-100 text-amber-700"
+                        ? "bg-success-soft text-success"
+                        : "bg-warning-soft text-foreground"
                       : "bg-surface-muted text-muted-foreground",
                   )}
                 >
@@ -119,8 +119,8 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
                       "text-sm font-semibold",
                       isSelected
                         ? opt.color === "emerald"
-                          ? "text-emerald-800"
-                          : "text-amber-900"
+                          ? "text-success"
+                          : "text-foreground"
                         : "text-foreground",
                     )}
                   >
@@ -134,7 +134,7 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
                   <span
                     className={cn(
                       "absolute right-3 top-3 flex size-5 items-center justify-center rounded-full text-white",
-                      opt.color === "emerald" ? "bg-emerald-500" : "bg-amber-500",
+                      opt.color === "emerald" ? "bg-success" : "bg-warning",
                     )}
                   >
                     <svg className="size-3" viewBox="0 0 12 12" fill="currentColor">

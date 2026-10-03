@@ -1,5 +1,7 @@
 "use server";
 
+import { createForumPostAction } from "@/features/forum";
+
 import { revalidatePath } from "next/cache";
 
 import { requireUser } from "@/lib/auth/guards";
@@ -62,24 +64,27 @@ export async function markDiagnosisHelpful(input: unknown): Promise<ActionResult
 }
 
 /**
- * Kirim hasil diagnosis ke forum sebagai kiriman `Tanya Masalah`.
- * DOC-07 P1 — stub sementara Surnan belum mengerjakan @/features/forum.
- * TODO(Surnan): ganti stub ini dengan impor dari @/features/forum.
+ * Kirim hasil diagnosis ke forum sebagai kiriman `Tanya Masalah` — DOC-07.
+ * Kepemilikan diagnosis diperiksa `createForumPostAction`.
  */
 export async function askCommunityFromDiagnosis(input: {
   diagnosisId: string;
   title: string;
   body: string;
 }): Promise<ActionResult<{ postId: string }>> {
-  await requireUser(); // 1 autentikasi
+  await requireUser(); // 1 autentikasi — tahap 2–5 dijalankan aksi forum
 
-  logger.info("askCommunityFromDiagnosis: stub — menunggu @/features/forum dari Surnan", {
+  const result = await createForumPostAction({
+    kind: "question",
+    title: input.title,
+    body: input.body,
     diagnosisId: input.diagnosisId,
   });
-
-  // TODO(Surnan): implementasi nyata — buat forum_posts dengan diagnosis_id
-  // Kontrak: createForumPost({ kind: 'question', title, body, diagnosisId })
-  // → { postId: string }
-
-  return err("NOT_FOUND");
+  if (!result.ok) {
+    logger.warn("askCommunityFromDiagnosis gagal", {
+      diagnosisId: input.diagnosisId,
+      code: result.code,
+    });
+  }
+  return result;
 }

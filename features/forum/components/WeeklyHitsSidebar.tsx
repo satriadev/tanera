@@ -22,8 +22,8 @@ export function WeeklyHitsSidebar({ hits }: WeeklyHitsSidebarProps) {
       <Card className="border-border bg-surface shadow-sm">
         <CardHeader className="border-b border-border/80 p-4 sm:p-5">
           <div className="flex items-center gap-2">
-            <div className="flex size-7 items-center justify-center rounded-md bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-400">
-              <Flame className="size-4 fill-orange-500" />
+            <div className="flex size-7 items-center justify-center rounded-md bg-warning-soft text-warning">
+              <Flame className="size-4 fill-warning" />
             </div>
             <CardTitle className="text-base font-bold text-foreground">
               Weekly Hits
@@ -54,12 +54,9 @@ export function WeeklyHitsSidebar({ hits }: WeeklyHitsSidebarProps) {
                     <span
                       className={cn(
                         "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
-                        rank === 1 &&
-                          "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200",
-                        rank === 2 &&
-                          "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-                        rank === 3 &&
-                          "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300",
+                        rank === 1 && "bg-warning-soft text-foreground",
+                        rank === 2 && "bg-surface-muted text-foreground",
+                        rank === 3 && "bg-warning-soft text-foreground",
                         !isTop3 && "bg-surface-muted text-muted-foreground",
                       )}
                     >
@@ -81,7 +78,7 @@ export function WeeklyHitsSidebar({ hits }: WeeklyHitsSidebarProps) {
                       </div>
 
                       <div className="flex items-center gap-2.5 pt-0.5 text-[11px] text-muted-foreground">
-                        <span className="flex items-center gap-1 font-medium text-orange-600 dark:text-orange-400">
+                        <span className="flex items-center gap-1 font-medium text-warning">
                           <ThumbsUp className="size-3" />
                           <span className="text-numeric font-semibold">
                             {hit.weeklyUpvotes}
