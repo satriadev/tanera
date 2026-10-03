@@ -1,0 +1,92 @@
+import "server-only";
+
+import { notFound } from "next/navigation";
+
+import { REVIEW_WINDOW_DAYS } from "@/lib/config/constants";
+import { viewerDb } from "@/lib/mock/viewer";
+
+import type { ReviewPageData, ReviewView } from "../types";
+
+/**
+ * Kueri ulasan — BR-11.
+ *
+ * SUMBER DATA SEMENTARA: `lib/mock`. BE:
+ *   reviews .select("honesty_rating, quality_rating, body, reviewer_id, created_at")
+ *           .eq("transaction_id", id).maybeSingle()
+ * Kelayakan ditegakkan trigger `reviews_check_eligibility`; pemeriksaan di
+ * sini hanya untuk menampilkan keadaan yang tepat sebelum formulir diisi.
+ */
+export async function getReviewPage(transactionId: string): Promise<ReviewPageData> {
+  const { user, db } = await viewerDb();
+  const tx = db.transactions.find((t) => t.id === transactionId);
+  if (!tx || (tx.supplier_id !== user.id && tx.buyer_id !== user.id)) notFound();
+
+  const listing = db.listings.find((l) => l.id === tx.listing_id);
+  const review = db.reviews.find((r) => r.transaction_id === tx.id);
+  const deliveryIds = db.deliveries
+    .filter((d) => d.transaction_id === tx.id)
+    .map((d) => d.id);
+  const closesAt = tx.completed_at
+    ? new Date(
+        new Date(tx.completed_at).getTime() + REVIEW_WINDOW_DAYS * 86_400_000,
+      ).toISOString()
+    : null;
+
+  let eligibility: ReviewPageData["eligibility"] = "eligible";
+  if (tx.buyer_id !== user.id || tx.type !== "sale") eligibility = "not_buyer";
+  else if (tx.status !== "completed") eligibility = "not_completed";
+  else if (review) eligibility = "already_reviewed";
+  else if (closesAt && Date.now() > new Date(closesAt).getTime())
+    eligibility = "window_closed";
+
+  return {
+    transactionId: tx.id,
+    listingTitle: listing?.title ?? "Listing",
+    sellerName: db.profiles.find((p) => p.id === tx.supplier_id)?.full_name ?? "Penjual",
+    eligibility,
+    usedLogisticsAdvice: db.logistics_advices.some((a) =>
+      deliveryIds.includes(a.delivery_id),
+    ),
+    closesAt,
+    existing: review
+      ? toReviewView(
+          review,
+          db.profiles.find((p) => p.id === review.reviewer_id)?.full_name,
+        )
+      : null,
+  };
+}
+
+/** Ulasan yang diterima penjual untuk satu transaksi — `null` bila belum ada. */
+export async function getTransactionReview(
+  transactionId: string,
+): Promise<ReviewView | null> {
+  const { user, db } = await viewerDb();
+  const tx = db.transactions.find((t) => t.id === transactionId);
+  if (!tx || (tx.supplier_id !== user.id && tx.buyer_id !== user.id)) return null;
+  const review = db.reviews.find((r) => r.transaction_id === tx.id);
+  if (!review) return null;
+  const name =
+    review.reviewer_id === user.id
+      ? "Anda"
+      : db.profiles.find((p) => p.id === review.reviewer_id)?.full_name;
+  return toReviewView(review, name);
+}
+
+function toReviewView(
+  row: {
+    honesty_rating: number;
+    quality_rating: number;
+    body: string | null;
+    created_at: string;
+  },
+  reviewerName: string | null | undefined,
+): ReviewView {
+  return {
+    honestyRating: row.honesty_rating,
+    qualityRating: row.quality_rating,
+    body: row.body,
+    reviewerName: reviewerName ?? "Pembeli",
+    createdAt: row.created_at,
+  };
+}

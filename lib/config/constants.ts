@@ -61,6 +61,13 @@ export const REVIEW_WINDOW_DAYS = 30;
 /** Pengantaran dianggap terlambat setelah ini — memicu penalti honesty. */
 export const LATE_DELIVERY_THRESHOLD_HOURS = 48;
 
+/** LOG-10: laporan lokasi dengan akurasi lebih buruk dari ini ditolak. */
+export const DELIVERY_LOCATION_MAX_ACCURACY_M = 5000;
+/** LOG-10: di atas ini UI memperingatkan bahwa lokasi kurang tepat. */
+export const DELIVERY_LOCATION_WEAK_ACCURACY_M = 500;
+/** LOG-10: tanda `Tiba` sejauh ini dari area tujuan ditandai di peta. */
+export const DELIVERY_ARRIVAL_FAR_M = 1000;
+
 /* --- Forum --------------------------------------------------------------- */
 
 /** FR-FRM-04: AI baru menjawab setelah jeda ini, agar warga sempat lebih dulu. */

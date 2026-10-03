@@ -103,3 +103,72 @@ export function TextBlockSkeleton({
     </div>
   );
 }
+
+/** Pasangan untuk ruang obrolan: kepala, gelembung bergantian, komposer. */
+export function ChatRoomSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4">
+        <Skeleton className="size-10 shrink-0 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3 w-56" />
+        </div>
+      </div>
+      <div className="space-y-3">
+        {[60, 40, 72, 48, 56].map((width, index) => (
+          <div
+            key={index}
+            className={cn("flex", index % 2 === 0 ? "justify-start" : "justify-end")}
+          >
+            <Skeleton className="h-12 rounded-lg" style={{ width: `${width}%` }} />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-control w-full rounded-md" />
+    </div>
+  );
+}
+
+/** Pasangan untuk halaman detail transaksi: dua kolom di layar lebar. */
+export function TransactionDetailSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-5 w-24 rounded-sm" />
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-4 w-1/3" />
+      </div>
+      <Skeleton className="h-20 w-full rounded-lg" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-4">
+          <Skeleton className="h-28 w-full rounded-lg" />
+          <Skeleton className="h-48 w-full rounded-lg" />
+          <Skeleton className="h-40 w-full rounded-lg" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-40 w-full rounded-lg" />
+          <Skeleton className="h-32 w-full rounded-lg" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Pasangan untuk dokumen kesepakatan: kepala dokumen, tabel, blok tanda tangan. */
+export function DocumentSkeleton() {
+  return (
+    <div className="space-y-6 rounded-lg border border-border bg-surface p-4 sm:p-5">
+      <div className="space-y-2">
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-4 w-1/3" />
+      </div>
+      <TextBlockSkeleton lines={4} />
+      <Skeleton className="h-32 w-full rounded-md" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Skeleton className="h-24 w-full rounded-md" />
+        <Skeleton className="h-24 w-full rounded-md" />
+      </div>
+    </div>
+  );
+}

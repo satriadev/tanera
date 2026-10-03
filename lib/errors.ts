@@ -27,6 +27,7 @@ export const ERROR_MESSAGES = {
   LISTING_OWN_ITEM: "Anda tidak dapat membeli atau membarter barang sendiri.",
   LISTING_INSUFFICIENT_QUANTITY: "Kuantitas yang diminta melebihi yang tersedia.",
   LISTING_IMAGE_LIMIT: "Maksimum lima foto per listing.",
+  PURCHASE_NOT_ALLOWED: "Barang ini hanya dibuka untuk barter.",
 
   /* --- Inventaris & barter ---------------------------------------------- */
   INVENTORY_INSUFFICIENT: "Kuantitas yang ditawarkan melebihi stok inventaris Anda.",
@@ -34,6 +35,10 @@ export const ERROR_MESSAGES = {
   BARTER_EMPTY_OFFER: "Pilih minimal satu barang untuk ditawarkan.",
   ARBITER_UNAVAILABLE:
     "Penilaian otomatis sedang tidak tersedia. Anda tetap dapat mengirim penawaran.",
+
+  /* --- Obrolan ---------------------------------------------------------- */
+  MESSAGE_EMPTY: "Tulis pesan atau lampirkan gambar terlebih dahulu.",
+  MESSAGE_SEND_FAILED: "Pesan gagal terkirim. Coba lagi.",
 
   /* --- Kesepakatan ------------------------------------------------------ */
   AGREEMENT_ALREADY_LOCKED:

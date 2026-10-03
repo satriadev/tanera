@@ -65,3 +65,83 @@ export const LOCATION_PRIVACY_EXPLAINER =
 /** Penjelasan dual-approval — FR-DEAL-04. */
 export const DUAL_APPROVAL_EXPLAINER =
   "Kesepakatan baru berlaku setelah Anda dan mitra transaksi menekan ACC. Sebelum itu, transaksi tidak dapat dilanjutkan.";
+
+/* --- Label status ---------------------------------------------------------
+ * Pemetaan nilai enum database → teks antarmuka. Satu tempat, supaya label
+ * yang sama tidak ditulis berbeda di daftar obrolan, daftar transaksi, dan
+ * dokumen kesepakatan.
+ * ------------------------------------------------------------------------- */
+
+export const TRANSACTION_TYPE_LABELS = {
+  sale: "Jual-Beli",
+  barter: "Barter",
+} as const;
+
+export const TRANSACTION_STATUS_LABELS = {
+  negotiating: "Negosiasi",
+  agreement_pending: "Menunggu Kesepakatan",
+  agreement_signed: "Kesepakatan Terkunci",
+  awaiting_payment: "Menunggu Pembayaran",
+  paid_in_escrow: "Dana Ditahan",
+  preparing: "Diproses",
+  in_transit: "Dalam Perjalanan",
+  arrived: "Tiba",
+  received: "Diterima",
+  completed: "Selesai",
+  cancelled: "Dibatalkan",
+} as const;
+
+/** Label tahap pengantaran — LOG-01. Urutannya mengikuti tracking bar. */
+export const DELIVERY_STATUS_LABELS = {
+  awaiting_confirmation: "Menunggu Konfirmasi",
+  preparing: "Diproses",
+  in_transit: "Dalam Perjalanan",
+  arrived: "Tiba",
+  received: "Diterima",
+} as const;
+
+export const DELIVERY_METHOD_LABELS = {
+  seller_delivery: "Diantar Pengirim",
+  buyer_pickup: "Ambil Sendiri",
+} as const;
+
+export const AGREEMENT_STATE_LABELS = {
+  draft: "Draf",
+  pending_signatures: "Menunggu Persetujuan",
+  locked: "Disepakati",
+  superseded: "Diganti Versi Baru",
+  cancelled: "Dibatalkan",
+} as const;
+
+export const ESCROW_STATE_LABELS = {
+  none: "Tanpa Rekening Bersama",
+  awaiting_payment: "Menunggu Pembayaran",
+  held: "Dana Ditahan",
+  released: "Dana Diteruskan",
+} as const;
+
+/** Putusan Fair-Trade Arbiter — MKT-11. `<pihak>` diisi pemanggil. */
+export const BARTER_VERDICT_LABELS = {
+  balanced: "Seimbang",
+  favors_supplier: "Cenderung menguntungkan pemilik barang",
+  favors_buyer: "Cenderung menguntungkan penawar",
+  unbalanced: "Tidak seimbang",
+} as const;
+
+export const WEATHER_SEVERITY_LABELS = {
+  none: "Cuaca aman",
+  caution: "Perlu perhatian",
+  high: "Risiko cuaca tinggi",
+} as const;
+
+/** Penjelasan pembukaan kontak — SPEC.md §9.9. */
+export const CONTACT_LOCKED_EXPLAINER =
+  "Nomor telepon dan alamat lengkap baru terbuka setelah kesepakatan disetujui kedua pihak.";
+
+/** Penjelasan revisi — DEAL-05. */
+export const AGREEMENT_REVISION_EXPLAINER =
+  "Mengubah isi kesepakatan membuat versi baru. Semua persetujuan pada versi sebelumnya dibatalkan, dan kedua pihak perlu menekan ACC lagi.";
+
+/** Penjelasan pembatalan — BR-10. */
+export const CANCEL_PENALTY_EXPLAINER =
+  "Membatalkan setelah kesepakatan disetujui kedua pihak mengurangi Trust Score Anda.";
