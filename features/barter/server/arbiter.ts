@@ -66,7 +66,7 @@ export async function loadBarterContext(
 ): Promise<BarterContext | null> {
   const supabase = await createClient();
   const [listingRes, inventoryRes] = await Promise.all([
-    supabase.rpc("trade_listings" as never, { p_ids: [listingId] } as never),
+    supabase.rpc("trade_listings", { p_ids: [listingId] }),
     supabase
       .from("inventory_items")
       .select(

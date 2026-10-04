@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { requireOnboardedUser } from "@/lib/auth/guards";
+import { callCronRoute } from "@/lib/cron";
 import { err, ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
 import { rpcErrorCode, senderOf } from "@/lib/trade/helpers";
@@ -65,9 +67,6 @@ export async function advanceDelivery(
   if (senderOf(tx, delivery) !== user.id) return err("DELIVERY_WRONG_ACTOR");
 
   // 4 — lokasi opsional; di-snap ±300 m di dalam fungsi sebelum disimpan.
-  //     Modul 4: tahap `preparing` menjadwalkan pipeline cuaca + Saran
-  //     Logistik AI di latar; kegagalannya TIDAK menggagalkan perubahan
-  //     status (SPEC.md §9.4).
   const location = parsed.data.location;
   const { error } = await supabase.rpc("advance_delivery", {
     p_delivery_id: delivery.id,
@@ -78,6 +77,13 @@ export async function advanceDelivery(
     p_accuracy_m: location?.accuracyM,
   });
   if (error) return err(rpcErrorCode("delivery.advance", error, DELIVERY_ERRORS));
+
+  // Masuk `Diproses` → cuaca + Saran Logistik AI di latar, setelah respons
+  // terkirim. Kegagalannya TIDAK menggagalkan perubahan tahap (SPEC.md §9.4);
+  // cron harian menangkap yang terlewat.
+  if (parsed.data.toStatus === "preparing") {
+    after(() => callCronRoute(`/api/cron/logistics-advice?deliveryId=${delivery.id}`));
+  }
 
   revalidatePath(`/transaksi/${tx.id}`, "layout"); // 5
   revalidatePath("/transaksi");

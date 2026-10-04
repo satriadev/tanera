@@ -223,6 +223,7 @@ function adviceFor(db: TradeData, deliveryId: string): LogisticsAdviceView | nul
     summary: row.summary,
     tips: tips.success ? tips.data : [],
     hasWeather: Boolean(snapshot),
+    fromAi: row.model !== null,
     source: snapshot
       ? `Berdasarkan prakiraan ${PROVIDER_LABEL[snapshot.provider] ?? snapshot.provider}, diambil ${formatSmartTimestamp(snapshot.fetched_at)}.`
       : FALLBACK_NOTICES.noWeatherData,
@@ -380,3 +381,14 @@ export async function getDeliveryOverview(
         : null,
   };
 }
+
+/**
+ * Pipeline Saran Logistik diekspor ulang di sini karena `server/queries` satu-
+ * satunya pintu server fitur yang boleh diimpor `app/` (ESLint, SPEC.md
+ * §6.3). Hanya `app/api/cron/logistics-advice` yang memanggilnya.
+ */
+export {
+  generateLogisticsAdvice,
+  listDeliveriesNeedingAdvice,
+  type AdviceOutcome,
+} from "./advice";

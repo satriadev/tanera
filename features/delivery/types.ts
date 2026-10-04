@@ -31,6 +31,8 @@ export type LogisticsAdviceView = {
   tips: { action: string; reason: string }[];
   /** `false` = saran umum tanpa data cuaca terkini (LOG-06). */
   hasWeather: boolean;
+  /** `false` = AI gagal, isinya saran umum dari `lib/copy.ts` (SPEC.md §9.10). */
+  fromAi: boolean;
   /** Baris sumber: "Berdasarkan prakiraan BMKG, diambil 14:05 hari ini." */
   source: string;
   /** Sudah pernah ditampilkan sebagai pop-up (LOG-05). */

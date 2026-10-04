@@ -1879,6 +1879,7 @@ export type Database = {
           output_tokens: number
         }[]
       }
+      assert_can_trade: { Args: { p_user_id: string }; Returns: undefined }
       assert_escrow_balanced: {
         Args: { p_transaction_id: string }
         Returns: undefined
@@ -1911,6 +1912,13 @@ export type Database = {
         }
         Returns: string
       }
+      create_payment: {
+        Args: { p_order_id: string; p_transaction_id: string }
+        Returns: {
+          amount: number
+          payment_id: string
+        }[]
+      }
       current_app_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
@@ -1921,10 +1929,29 @@ export type Database = {
           point: unknown
         }[]
       }
+      delivery_event_points: {
+        Args: { p_transaction_id: string }
+        Returns: {
+          event_id: number
+          lat: number
+          lng: number
+        }[]
+      }
       delivery_point_from_input: {
         Args: { p_lat: number; p_lng: number }
         Returns: unknown
       }
+      delivery_points: {
+        Args: { p_transaction_id: string }
+        Returns: {
+          delivery_id: string
+          destination_lat: number
+          destination_lng: number
+          origin_lat: number
+          origin_lng: number
+        }[]
+      }
+      escrow_autorelease_due: { Args: { p_hours?: number }; Returns: number }
       escrow_balance: {
         Args: { p_transaction_id: string }
         Returns: {
@@ -1934,6 +1961,7 @@ export type Database = {
           total_released: number
         }[]
       }
+      format_quantity: { Args: { p_value: number }; Returns: string }
       get_counterparty_address: {
         Args: { p_transaction_id: string }
         Returns: {
@@ -1986,6 +2014,7 @@ export type Database = {
         Returns: boolean
       }
       location_encryption_key: { Args: never; Returns: string }
+      mark_thread_read: { Args: { p_thread_id: string }; Returns: undefined }
       my_search_origin: {
         Args: never
         Returns: {
@@ -2046,6 +2075,29 @@ export type Database = {
           post_count: number
         }[]
       }
+      open_thread: { Args: { p_listing_id: string }; Returns: string }
+      post_system_message: {
+        Args: { p_body: string; p_thread_id: string }
+        Returns: undefined
+      }
+      propose_agreement: {
+        Args: {
+          p_balance_payer_id?: string
+          p_delivery_method: Database["public"]["Enums"]["delivery_method"]
+          p_note: string
+          p_quantity: number
+          p_scheduled_at: string
+          p_service_fee: number
+          p_terms: Json
+          p_total_amount: number
+          p_transaction_id: string
+          p_unit_price: number
+        }
+        Returns: {
+          agreement_id: string
+          version: number
+        }[]
+      }
       recompute_trust_score: { Args: { p_user_id: string }; Returns: undefined }
       record_delivery_location: {
         Args: {
@@ -2056,6 +2108,17 @@ export type Database = {
           p_note?: string
         }
         Returns: number
+      }
+      record_payment_notification: {
+        Args: {
+          p_gross_amount: number
+          p_method: string
+          p_order_id: string
+          p_provider_transaction_id: string
+          p_raw: Json
+          p_status: Database["public"]["Enums"]["payment_status"]
+        }
+        Returns: undefined
       }
       refresh_forum_weekly_hits: { Args: never; Returns: undefined }
       release_escrow: {
@@ -2084,7 +2147,35 @@ export type Database = {
         Args: { p_meters?: number; p_point: unknown }
         Returns: unknown
       }
+      start_purchase: {
+        Args: { p_listing_id: string; p_quantity: number }
+        Returns: {
+          thread_id: string
+          transaction_id: string
+        }[]
+      }
       storage_owns_path: { Args: { p_name: string }; Returns: boolean }
+      submit_barter_offer: {
+        Args: {
+          p_arbiter_model: string
+          p_balance_amount: number
+          p_balance_payer: string
+          p_items: Json
+          p_listing_id: string
+          p_message?: string
+          p_offered_value_total: number
+          p_recommendation: Json
+          p_recommendation_kind: Database["public"]["Enums"]["barter_recommendation_kind"]
+          p_requested_quantity: number
+          p_requested_value_total: number
+          p_service_fee: number
+          p_warning_acknowledged: boolean
+        }
+        Returns: {
+          thread_id: string
+          transaction_id: string
+        }[]
+      }
       sync_listing_inventory: {
         Args: { p_listing_id: string }
         Returns: undefined
@@ -2096,6 +2187,26 @@ export type Database = {
         }
         Returns: boolean
       }
+      trade_listings: {
+        Args: { p_ids: string[] }
+        Returns: {
+          area_label: string
+          category_id: string
+          category_name: string
+          harvest_date: string
+          id: string
+          image_path: string
+          price_per_unit: number
+          quantity_available: number
+          quantity_reserved: number
+          status: Database["public"]["Enums"]["listing_status"]
+          supplier_id: string
+          title: string
+          trade_mode: Database["public"]["Enums"]["trade_mode"]
+          unit: Database["public"]["Enums"]["listing_unit"]
+        }[]
+      }
+      transaction_payer: { Args: { p_transaction_id: string }; Returns: string }
       transaction_transition_allowed: {
         Args: {
           p_from: Database["public"]["Enums"]["transaction_status"]

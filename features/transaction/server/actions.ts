@@ -94,14 +94,11 @@ export async function startPurchase(
   const verdict = canStartPurchase(user.id, listing, parsed.data.quantity); // 3
   if (verdict) return err(verdict);
 
-  const { data, error } = await supabase.rpc(
-    "start_purchase" as never,
-    {
-      // 4
-      p_listing_id: listing.id,
-      p_quantity: parsed.data.quantity,
-    } as never,
-  );
+  const { data, error } = await supabase.rpc("start_purchase", {
+    // 4
+    p_listing_id: listing.id,
+    p_quantity: parsed.data.quantity,
+  });
   const row = (data as { transaction_id: string; thread_id: string }[] | null)?.[0];
   if (error || !row) {
     return err(

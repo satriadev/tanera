@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { serverEnv } from "@/lib/config/env";
 import { logger } from "@/lib/logger";
-import type { Enums } from "@/types/database";
+import type { Enums, Json } from "@/types/database";
 
 /**
  * Midtrans Snap + Notification + Status API — DEAL-07.
@@ -206,4 +206,30 @@ export async function fetchTransactionStatus(
   } catch {
     return null;
   }
+}
+
+/**
+ * Argumen `record_payment_notification()` — dipakai webhook dan cron
+ * rekonsiliasi. Klien service role dioper pemanggil (hanya `app/api/*`).
+ *
+ * Tipe hasil generator menandai argumen teks sebagai `string` walau fungsi
+ * menerima `null` (Supabase tidak membaca nullability argumen), jadi
+ * pelebaran tipenya dilakukan sekali di sini.
+ */
+export function paymentNotificationArgs(input: {
+  orderId: string;
+  status: Enums<"payment_status">;
+  grossAmount: number;
+  providerTransactionId: string | null;
+  method: string | null;
+  raw: MidtransStatus | null;
+}) {
+  return {
+    p_order_id: input.orderId,
+    p_status: input.status,
+    p_gross_amount: input.grossAmount,
+    p_provider_transaction_id: input.providerTransactionId as string,
+    p_method: input.method as string,
+    p_raw: input.raw as Json,
+  };
 }

@@ -2,6 +2,7 @@ import { CircleCheck, CloudRain, Info, TriangleAlert } from "lucide-react";
 
 import { AiNotice } from "@/components/shared/AiNotice";
 import { Badge } from "@/components/ui/Badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { WEATHER_SEVERITY_LABELS } from "@/lib/copy";
 
 import type { LogisticsAdviceView } from "../types";
@@ -11,8 +12,9 @@ import type { LogisticsAdviceView } from "../types";
  *
  * Maksimum tiga butir, masing-masing tindakan + alasannya. Selalu
  * menyertakan baris sumber dan waktu data cuaca, atau `Saran umum tanpa data
- * cuaca terkini` bila cuaca tidak tersedia. Dibungkus `AiNotice` tanpa
- * pengecualian.
+ * cuaca terkini` bila cuaca tidak tersedia. Keluaran AI dibungkus
+ * `AiNotice` tanpa pengecualian; saran umum pengganti saat AI gagal
+ * (SPEC.md §9.10) BUKAN keluaran AI, jadi tampil sebagai kartu biasa.
  */
 
 const SEVERITY = {
@@ -31,8 +33,8 @@ export function LogisticsAdviceCard({
   const severity = SEVERITY[advice.severity];
   const SeverityIcon = advice.hasWeather ? severity.icon : Info;
 
-  return (
-    <AiNotice feature="logisticsAdvice" source={advice.source} className={className}>
+  const content = (
+    <>
       <Badge tone={advice.hasWeather ? severity.tone : "default"}>
         <SeverityIcon aria-hidden="true" />
         {advice.hasWeather ? WEATHER_SEVERITY_LABELS[advice.severity] : "Saran umum"}
@@ -59,6 +61,26 @@ export function LogisticsAdviceCard({
           ))}
         </ol>
       ) : null}
+    </>
+  );
+
+  if (!advice.fromAi) {
+    return (
+      <Card className={className}>
+        <CardHeader>
+          <CardTitle>Saran pengemasan</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {content}
+          <p className="text-caption text-muted-foreground">{advice.source}</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <AiNotice feature="logisticsAdvice" source={advice.source} className={className}>
+      {content}
     </AiNotice>
   );
 }

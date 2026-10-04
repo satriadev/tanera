@@ -305,12 +305,9 @@ async function syncListingInventory(
   supabase: Awaited<ReturnType<typeof createClient>>,
   listingId: string,
 ): Promise<void> {
-  const { error } = await supabase.rpc(
-    "sync_listing_inventory" as never,
-    {
-      p_listing_id: listingId,
-    } as never,
-  );
+  const { error } = await supabase.rpc("sync_listing_inventory", {
+    p_listing_id: listingId,
+  });
   if (error) {
     logger.error("listing.syncListingInventory gagal", { code: error.code, listingId });
   }

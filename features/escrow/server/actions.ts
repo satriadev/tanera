@@ -48,12 +48,9 @@ export async function payTransaction(
   if (!tx) return err("NOT_FOUND");
 
   // 3 — hanya pihak pembayar, hanya saat menunggu pembayaran.
-  const { data: payerId } = await supabase.rpc(
-    "transaction_payer" as never,
-    {
-      p_transaction_id: tx.id,
-    } as never,
-  );
+  const { data: payerId } = await supabase.rpc("transaction_payer", {
+    p_transaction_id: tx.id,
+  });
   if (payerId !== user.id) return err("FORBIDDEN");
   if (tx.escrow_state === "held" || tx.escrow_state === "released") {
     return err("PAYMENT_ALREADY_PAID");
@@ -62,13 +59,10 @@ export async function payTransaction(
 
   // 4
   const orderId = newOrderId(tx.id);
-  const { data: rows, error } = await supabase.rpc(
-    "create_payment" as never,
-    {
-      p_transaction_id: tx.id,
-      p_order_id: orderId,
-    } as never,
-  );
+  const { data: rows, error } = await supabase.rpc("create_payment", {
+    p_transaction_id: tx.id,
+    p_order_id: orderId,
+  });
   const payment = (rows as { payment_id: string; amount: number }[] | null)?.[0];
   if (error || !payment) {
     return err(
@@ -78,12 +72,9 @@ export async function payTransaction(
     );
   }
 
-  const { data: listings } = await supabase.rpc(
-    "trade_listings" as never,
-    {
-      p_ids: [tx.listing_id],
-    } as never,
-  );
+  const { data: listings } = await supabase.rpc("trade_listings", {
+    p_ids: [tx.listing_id],
+  });
   const title = (listings as { title: string }[] | null)?.[0]?.title;
 
   const snapToken = await createSnapToken({

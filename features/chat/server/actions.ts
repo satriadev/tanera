@@ -149,12 +149,9 @@ export async function markThreadRead(input: unknown): Promise<ActionResult> {
 
   // 3 + 4 — fungsi hanya memperbarui penanda milik pemanggil di ruangnya sendiri.
   const supabase = await createClient();
-  const { error } = await supabase.rpc(
-    "mark_thread_read" as never,
-    {
-      p_thread_id: parsed.data.threadId,
-    } as never,
-  );
+  const { error } = await supabase.rpc("mark_thread_read", {
+    p_thread_id: parsed.data.threadId,
+  });
   if (error) return err(rpcErrorCode("chat.markThreadRead", error));
 
   revalidatePath("/obrolan"); // 5
@@ -175,12 +172,9 @@ export async function openThread(
 
   // 3 + 4 — `open_thread` menolak listing tidak aktif dan milik sendiri (BR-03).
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc(
-    "open_thread" as never,
-    {
-      p_listing_id: parsed.data.listingId,
-    } as never,
-  );
+  const { data, error } = await supabase.rpc("open_thread", {
+    p_listing_id: parsed.data.listingId,
+  });
   if (error || !data) {
     return err(
       rpcErrorCode("chat.openThread", error, {

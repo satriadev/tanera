@@ -217,21 +217,18 @@ export async function saveAgreement(
   // 4 — satu fungsi untuk versi pertama dan revisi: total transaksi ikut
   //     diperbarui, tanda tangan versi lama dihapus, kartu kesepakatan masuk
   //     obrolan, dan mitra diberi tahu — atomik.
-  const { data: rows, error } = await supabase.rpc(
-    "propose_agreement" as never,
-    {
-      p_transaction_id: tx.id,
-      p_terms: built.data.terms,
-      p_delivery_method: data.deliveryMethod,
-      p_scheduled_at: toScheduledIso(data.scheduledDate, data.scheduledTime),
-      p_note: data.note,
-      p_quantity: totals.quantity,
-      p_unit_price: totals.unitPrice,
-      p_total_amount: totals.totalAmount,
-      p_service_fee: totals.serviceFee,
-      p_balance_payer_id: terms.balancePayment?.payerId ?? null,
-    } as never,
-  );
+  const { data: rows, error } = await supabase.rpc("propose_agreement", {
+    p_transaction_id: tx.id,
+    p_terms: built.data.terms,
+    p_delivery_method: data.deliveryMethod,
+    p_scheduled_at: toScheduledIso(data.scheduledDate, data.scheduledTime),
+    p_note: data.note,
+    p_quantity: totals.quantity,
+    p_unit_price: totals.unitPrice,
+    p_total_amount: totals.totalAmount,
+    p_service_fee: totals.serviceFee,
+    p_balance_payer_id: terms.balancePayment?.payerId ?? null,
+  });
   const result = (rows as { agreement_id: string; version: number }[] | null)?.[0];
   if (error || !result) {
     return err(

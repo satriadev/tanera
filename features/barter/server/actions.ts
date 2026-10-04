@@ -92,31 +92,28 @@ export async function submitBarterOffer(
   const balanceAmount = data.balance?.amount ?? 0;
 
   const supabase = await createClient();
-  const { data: rows, error } = await supabase.rpc(
-    "submit_barter_offer" as never,
-    {
-      // 4
-      p_listing_id: data.listingId,
-      p_requested_quantity: data.requestedQuantity,
-      p_items: data.items.map((item) => ({
-        inventory_item_id: item.inventoryItemId,
-        quantity: item.quantity,
-      })),
-      p_requested_value_total: assessment.requestedTotal,
-      p_offered_value_total: assessment.offeredTotal,
-      p_recommendation_kind: recommendation?.kind ?? "none",
-      p_recommendation: recommendation ?? null,
-      p_balance_amount: balanceAmount,
-      p_balance_payer: data.balance?.payer ?? null,
-      p_service_fee:
-        balanceAmount > 0
-          ? serviceFee(balanceAmount, serverEnv.PLATFORM_SERVICE_FEE_PERCENT)
-          : 0,
-      p_warning_acknowledged: data.warningAcknowledged,
-      p_arbiter_model: "rules",
-      p_message: data.message || null,
-    } as never,
-  );
+  const { data: rows, error } = await supabase.rpc("submit_barter_offer", {
+    // 4
+    p_listing_id: data.listingId,
+    p_requested_quantity: data.requestedQuantity,
+    p_items: data.items.map((item) => ({
+      inventory_item_id: item.inventoryItemId,
+      quantity: item.quantity,
+    })),
+    p_requested_value_total: assessment.requestedTotal,
+    p_offered_value_total: assessment.offeredTotal,
+    p_recommendation_kind: recommendation?.kind ?? "none",
+    p_recommendation: recommendation ?? null,
+    p_balance_amount: balanceAmount,
+    p_balance_payer: data.balance?.payer ?? null,
+    p_service_fee:
+      balanceAmount > 0
+        ? serviceFee(balanceAmount, serverEnv.PLATFORM_SERVICE_FEE_PERCENT)
+        : 0,
+    p_warning_acknowledged: data.warningAcknowledged,
+    p_arbiter_model: "rules",
+    p_message: data.message || null,
+  });
   const row = (rows as { transaction_id: string; thread_id: string }[] | null)?.[0];
   if (error || !row) {
     return err(

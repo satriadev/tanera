@@ -24,12 +24,9 @@ export async function GET(request: Request) {
   }
 
   const supabase = createAdminClient();
-  const { data, error } = await supabase.rpc(
-    "escrow_autorelease_due" as never,
-    {
-      p_hours: ESCROW_AUTO_RELEASE_HOURS,
-    } as never,
-  );
+  const { data, error } = await supabase.rpc("escrow_autorelease_due", {
+    p_hours: ESCROW_AUTO_RELEASE_HOURS,
+  });
   if (error) {
     logger.error("cron.escrow-autorelease gagal", { code: error.code });
     return NextResponse.json({ error: "release_failed" }, { status: 500 });

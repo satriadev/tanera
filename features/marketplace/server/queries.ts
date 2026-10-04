@@ -30,7 +30,7 @@ export type SearchOrigin = { lat: number; lng: number; radiusM: number };
 
 export async function getSearchOrigin(): Promise<SearchOrigin | null> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("my_search_origin" as never);
+  const { data, error } = await supabase.rpc("my_search_origin");
   if (error) {
     logger.error("marketplace.getSearchOrigin gagal", { code: error.code });
     throw new AppError("UNKNOWN", { cause: error });

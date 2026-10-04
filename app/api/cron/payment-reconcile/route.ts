@@ -8,6 +8,7 @@ import { isAuthorizedCronRequest } from "@/lib/cron";
 import {
   fetchTransactionStatus,
   parseGrossAmount,
+  paymentNotificationArgs,
   toPaymentStatus,
 } from "@/lib/integrations/payment/midtrans";
 import { logger } from "@/lib/logger";
@@ -64,7 +65,6 @@ export async function GET(request: Request) {
 
     let status: ReturnType<typeof toPaymentStatus>;
     let amount: number | null;
-    let raw: unknown = null;
     if (remote === "unknown") {
       const ageHours = (now - new Date(payment.created_at).getTime()) / 3_600_000;
       if (ageHours < PAYMENT_UNKNOWN_EXPIRE_HOURS) continue;
@@ -73,21 +73,20 @@ export async function GET(request: Request) {
     } else {
       status = toPaymentStatus(remote);
       amount = parseGrossAmount(remote.gross_amount);
-      raw = remote;
     }
     if (status === null || status === "pending" || amount === null) continue;
 
     const { error: rpcError } = await supabase.rpc(
-      "record_payment_notification" as never,
-      {
-        p_order_id: payment.provider_order_id,
-        p_status: status,
-        p_gross_amount: amount,
-        p_provider_transaction_id:
+      "record_payment_notification",
+      paymentNotificationArgs({
+        orderId: payment.provider_order_id,
+        status,
+        grossAmount: amount,
+        providerTransactionId:
           remote === "unknown" ? null : (remote.transaction_id ?? null),
-        p_method: remote === "unknown" ? null : (remote.payment_type ?? null),
-        p_raw: raw,
-      } as never,
+        method: remote === "unknown" ? null : (remote.payment_type ?? null),
+        raw: remote === "unknown" ? null : remote,
+      }),
     );
     if (rpcError) {
       failed += 1;

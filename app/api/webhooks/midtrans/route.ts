@@ -7,6 +7,7 @@ import {
   isValidSignature,
   midtransStatusSchema,
   parseGrossAmount,
+  paymentNotificationArgs,
   toPaymentStatus,
 } from "@/lib/integrations/payment/midtrans";
 import { logger } from "@/lib/logger";
@@ -80,16 +81,16 @@ export async function POST(request: Request) {
 
   const supabase = createAdminClient();
   const { error } = await supabase.rpc(
-    "record_payment_notification" as never,
-    {
-      p_order_id: notification.order_id,
-      p_status: status,
-      p_gross_amount: amount,
-      p_provider_transaction_id: notification.transaction_id ?? null,
-      p_method: notification.payment_type ?? null,
+    "record_payment_notification",
+    paymentNotificationArgs({
+      orderId: notification.order_id,
+      status,
+      grossAmount: amount,
+      providerTransactionId: notification.transaction_id ?? null,
+      method: notification.payment_type ?? null,
       // Hanya kolom yang sudah tervalidasi, bukan seluruh isi permintaan.
-      p_raw: notification,
-    } as never,
+      raw: notification,
+    }),
   );
 
   if (error) {

@@ -226,9 +226,7 @@ export async function loadTradeData(
     deliveriesRes,
     reviewsRes,
   ] = await Promise.all([
-    listingIds.length > 0
-      ? supabase.rpc("trade_listings" as never, { p_ids: listingIds } as never)
-      : none,
+    listingIds.length > 0 ? supabase.rpc("trade_listings", { p_ids: listingIds }) : none,
     supabase
       .from("profiles")
       .select(
@@ -392,8 +390,8 @@ export async function loadTradeData(
     const txWithDeliveries = unique(deliveries.map((d) => d.transaction_id));
     const results = await Promise.all(
       txWithDeliveries.flatMap((id) => [
-        supabase.rpc("delivery_points" as never, { p_transaction_id: id } as never),
-        supabase.rpc("delivery_event_points" as never, { p_transaction_id: id } as never),
+        supabase.rpc("delivery_points", { p_transaction_id: id }),
+        supabase.rpc("delivery_event_points", { p_transaction_id: id }),
       ]),
     );
     results.forEach((res, index) => {

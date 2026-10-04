@@ -38,7 +38,9 @@ export function LogisticsAdvicePopup({ advice }: { advice: LogisticsAdviceView }
         <DialogHeader>
           <DialogTitle>Sebelum mengemas pesanan</DialogTitle>
           <DialogDescription>
-            Saran ini disusun dari jenis barang dan prakiraan cuaca di jalur pengantaran.
+            {advice.hasWeather
+              ? "Saran ini disusun dari jenis barang dan prakiraan cuaca di jalur pengantaran."
+              : "Saran ini disusun dari jenis barang yang diantar."}
           </DialogDescription>
         </DialogHeader>
         <DialogBody>

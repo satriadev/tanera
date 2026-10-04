@@ -145,3 +145,42 @@ export const AGREEMENT_REVISION_EXPLAINER =
 /** Penjelasan pembatalan — BR-10. */
 export const CANCEL_PENALTY_EXPLAINER =
   "Membatalkan setelah kesepakatan disetujui kedua pihak mengurangi Trust Score Anda.";
+
+/**
+ * Saran pengemasan umum saat Logistics Advisor gagal — SPEC.md §9.10.
+ * Tidak menyebut cuaca dan selalu `severity = 'none'`.
+ */
+export const GENERIC_LOGISTICS_ADVICE = {
+  seller_delivery: {
+    summary: "Saran umum pengemasan untuk pengantaran hasil panen.",
+    tips: [
+      {
+        action:
+          "Kemas barang dalam wadah berlubang udara dan jangan ditumpuk terlalu padat.",
+        reason: "Sirkulasi udara mencegah barang cepat lembap dan memar.",
+      },
+      {
+        action: "Pisahkan sayur berdaun dari barang yang lebih berat atau keras.",
+        reason: "Daun mudah rusak bila tertindih.",
+      },
+      {
+        action: "Kabari penerima sebelum berangkat agar barang tidak menunggu lama.",
+        reason: "Hasil panen segar paling baik diterima secepatnya.",
+      },
+    ],
+  },
+  buyer_pickup: {
+    summary: "Saran umum untuk barang yang akan diambil sendiri oleh penerima.",
+    tips: [
+      {
+        action: "Siapkan barang mendekati waktu pengambilan yang disepakati.",
+        reason: "Barang segar lebih awet bila tidak lama terpapar udara luar.",
+      },
+      {
+        action:
+          "Simpan sementara di tempat teduh dan sejuk, jauh dari sinar matahari langsung.",
+        reason: "Panas mempercepat layu dan busuk.",
+      },
+    ],
+  },
+} as const;
