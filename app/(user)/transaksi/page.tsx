@@ -9,6 +9,7 @@ import {
   listTransactions,
   transactionListFilterSchema,
 } from "@/features/transaction";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Transaksi",
@@ -42,6 +43,7 @@ export default async function TransactionsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOnboardedPage();
   const query = transactionListFilterSchema.parse(await searchParams);
   const filter = { tab: query.tab, role: query.peran, type: query.jenis };
   const { items, counts } = await listTransactions(filter);

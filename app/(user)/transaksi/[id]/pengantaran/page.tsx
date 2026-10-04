@@ -10,6 +10,7 @@ import {
 } from "@/features/delivery";
 import { TransactionHeader, getTransactionDetail } from "@/features/transaction";
 import { formatDateTime } from "@/lib/date";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Pengantaran",
@@ -28,6 +29,7 @@ export default async function DeliveryPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireOnboardedPage();
   const { id } = await params;
   const [transaction, overview] = await Promise.all([
     getTransactionDetail(id),

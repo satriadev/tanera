@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, PenLine } from "lucide-react";
-import { requireVerifiedPage } from "@/lib/auth/guards";
 import { listForumCategories, CreatePostForm } from "@/features/forum";
+import { requireUserPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Buat Kiriman · Forum Komunitas Tanera",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ForumBaruPage() {
-  await requireVerifiedPage("/forum/baru");
+  await requireUserPage("/forum/baru");
 
   const categories = await listForumCategories();
 

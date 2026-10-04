@@ -13,7 +13,7 @@ import {
   parseMarketplaceParams,
 } from "@/features/marketplace";
 import { TransactionList, listTransactions } from "@/features/transaction";
-import { requireVerifiedPage } from "@/lib/auth/guards";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Beranda",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
  * dibuat) dan "sedang terjadi di sekitarmu" (`nearby_outbreak_signals`).
  */
 export default async function HomePage() {
-  const user = await requireVerifiedPage();
+  const user = await requireOnboardedPage();
 
   const [actions, nearby, hits] = await Promise.all([
     listTransactions({ tab: "perlu-tindakan", role: "semua", type: "semua" }),

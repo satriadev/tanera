@@ -2,11 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Sprout, Warehouse } from "lucide-react";
 
-import { requireVerifiedPage } from "@/lib/auth/guards";
 import { listMyInventory } from "@/features/inventory/server/queries";
 import { InventoryList } from "@/features/inventory";
 import { ListSkeleton } from "@/components/shared/Skeletons";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
   title: "Inventaris Barter — Kebunku | Tanera",
@@ -28,7 +28,7 @@ async function InventarisContent({ userId }: { userId: string }) {
 }
 
 export default async function InventarisPage() {
-  const user = await requireVerifiedPage("/panen/inventaris");
+  const user = await requireOnboardedPage("/panen/inventaris");
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">

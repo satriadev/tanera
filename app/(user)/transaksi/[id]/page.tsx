@@ -22,6 +22,7 @@ import {
   TransactionTimeline,
   getTransactionDetail,
 } from "@/features/transaction";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Detail Transaksi",
@@ -39,6 +40,7 @@ export default async function TransactionDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireOnboardedPage();
   const { id } = await params;
   const transaction = await getTransactionDetail(id);
   const [agreement, composer, escrow, delivery, review] = await Promise.all([

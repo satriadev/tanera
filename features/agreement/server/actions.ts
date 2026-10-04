@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { assessBarter, lineValue } from "@/lib/barter";
 import { serverEnv } from "@/lib/config/env";
 import type { MockDb } from "@/lib/mock/db";
@@ -172,7 +172,7 @@ function buildTerms(
 export async function saveAgreement(
   input: unknown,
 ): Promise<ActionResult<{ transactionId: string; version: number }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = agreementFormSchema.safeParse(input); // 2
   if (!parsed.success) {
@@ -243,7 +243,7 @@ export async function saveAgreement(
 export async function signAgreement(
   input: unknown,
 ): Promise<ActionResult<{ locked: boolean; transactionId: string }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = signAgreementSchema.safeParse(input); // 2
   if (!parsed.success) {

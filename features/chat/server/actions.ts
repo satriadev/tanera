@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { newId, nowIso } from "@/lib/mock/db";
 import { insertMessage } from "@/lib/mock/rpc";
 import { dbFor } from "@/lib/mock/viewer";
@@ -34,7 +34,7 @@ function isThreadParty(
 }
 
 export async function sendMessage(input: unknown): Promise<ActionResult<ChatMessage>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = sendMessageSchema.safeParse(input); // 2
   if (!parsed.success) {
@@ -67,7 +67,7 @@ export async function fetchMessagesSince(
 ): Promise<
   ActionResult<{ messages: ChatMessage[]; counterpartLastReadAt: string | null }>
 > {
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   const parsed = fetchMessagesSchema.safeParse(input);
   if (!parsed.success) return err("VALIDATION_FAILED");
@@ -91,7 +91,7 @@ export async function fetchMessagesSince(
 }
 
 export async function markThreadRead(input: unknown): Promise<ActionResult> {
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   const parsed = threadIdSchema.safeParse(input);
   if (!parsed.success) return err("VALIDATION_FAILED");
@@ -115,7 +115,7 @@ export async function markThreadRead(input: unknown): Promise<ActionResult> {
 export async function openThread(
   input: unknown,
 ): Promise<ActionResult<{ threadId: string }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = openThreadSchema.safeParse(input); // 2
   if (!parsed.success) return err("VALIDATION_FAILED");

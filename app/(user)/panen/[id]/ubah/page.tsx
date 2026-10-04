@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 
-import { requireVerifiedPage } from "@/lib/auth/guards";
 import { getOwnListing } from "@/features/listing/server/queries";
 import { getCategories, canEditListing, ListingForm } from "@/features/listing";
 
 import { ErrorState } from "@/components/shared/ErrorState";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
   title: "Ubah Listing | Tanera",
@@ -17,7 +17,7 @@ export default async function UbahListingPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const user = await requireVerifiedPage(`/panen/${id}/ubah`);
+  const user = await requireOnboardedPage(`/panen/${id}/ubah`);
 
   // Ambil listing milik sendiri — bukan pemilik → notFound
   const listing = await getOwnListing(user.id, id);

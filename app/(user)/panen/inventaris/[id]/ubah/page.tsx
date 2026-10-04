@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 
-import { requireVerifiedPage } from "@/lib/auth/guards";
 import { getCategories } from "@/features/listing";
 import { getInventoryItem } from "@/features/inventory/server/queries";
 import { canEditInventoryItem, InventoryForm } from "@/features/inventory";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
   title: "Ubah Barang Inventaris | Tanera",
@@ -17,7 +17,7 @@ export default async function UbahInventarisPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const user = await requireVerifiedPage(`/panen/inventaris/${id}/ubah`);
+  const user = await requireOnboardedPage(`/panen/inventaris/${id}/ubah`);
 
   // Ambil item inventaris milik sendiri — bukan pemilik → notFound
   const item = await getInventoryItem(user.id, id);

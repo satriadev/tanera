@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { newId, nextSequence, nowIso } from "@/lib/mock/db";
 import { cancelTransaction as mockCancel, insertMessage } from "@/lib/mock/rpc";
 import { dbFor } from "@/lib/mock/viewer";
@@ -22,7 +22,7 @@ import { canCancel, canStartPurchase } from "./permissions";
 export async function cancelTransaction(
   input: unknown,
 ): Promise<ActionResult<{ penalized: boolean }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = cancelTransactionSchema.safeParse(input); // 2
   if (!parsed.success) {
@@ -54,7 +54,7 @@ export async function cancelTransaction(
 export async function startPurchase(
   input: unknown,
 ): Promise<ActionResult<{ threadId: string; transactionId: string }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = startPurchaseSchema.safeParse(input); // 2
   if (!parsed.success) {

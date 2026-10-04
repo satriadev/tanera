@@ -1,6 +1,6 @@
-import { requireVerifiedPage } from "@/lib/auth/guards";
 import { getCategories, ListingForm } from "@/features/listing";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
   title: "Tambah Panen | Tanera",
@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function TambahPanenPage() {
-  const user = await requireVerifiedPage("/panen/baru");
+  const user = await requireOnboardedPage("/panen/baru");
 
   const categoriesResult = await getCategories();
 

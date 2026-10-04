@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { requireRole, requireVerifiedUser } from "@/lib/auth/guards";
+import { requireRole, requireUser } from "@/lib/auth/guards";
 import { logger } from "@/lib/logger";
 import { err, ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
@@ -51,7 +51,7 @@ export async function resolveReport(input: unknown): Promise<ActionResult> {
  * Satu laporan per pelapor per konten (unique di tabel `reports`).
  */
 export async function createReport(input: unknown): Promise<ActionResult> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireUser(); // 1 — cukup login, forum boleh tanpa verifikasi (AUTH-02)
 
   const parsed = createReportSchema.safeParse(input); // 2
   if (!parsed.success) {

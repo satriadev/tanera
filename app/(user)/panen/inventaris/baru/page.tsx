@@ -1,7 +1,7 @@
-import { requireVerifiedPage } from "@/lib/auth/guards";
 import { getCategories } from "@/features/listing";
 import { InventoryForm } from "@/features/inventory";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
   title: "Tambah Barang Inventaris | Tanera",
@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 export default async function TambahInventarisPage() {
-  const user = await requireVerifiedPage("/panen/inventaris/baru");
+  const user = await requireOnboardedPage("/panen/inventaris/baru");
 
   const categoriesResult = await getCategories();
 

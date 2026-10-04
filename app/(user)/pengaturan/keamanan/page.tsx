@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
 import { SecurityForm } from "@/features/profile";
+import { requireUserPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Pengaturan Keamanan & Password | Tanera",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SettingsSecurityPage() {
-  const user = await requireVerifiedUser();
+  const user = await requireUserPage("/pengaturan/keamanan");
 
   return <SecurityForm email={user.email} emailVerified={user.emailVerified} />;
 }

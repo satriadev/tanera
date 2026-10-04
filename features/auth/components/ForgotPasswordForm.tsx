@@ -9,10 +9,8 @@ import { MailCheck } from "lucide-react";
 import { FormError, FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { clientEnv } from "@/lib/config/env";
-import { createClient } from "@/lib/supabase/client";
 import { forgotPasswordSchema, type ForgotPasswordInput } from "../schema";
-import { authErrorMessage } from "../utils";
+import { requestPasswordReset } from "../server/actions";
 
 export function ForgotPasswordForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -29,17 +27,9 @@ export function ForgotPasswordForm() {
 
   async function onSubmit(values: ForgotPasswordInput) {
     setFormError(null);
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
-      redirectTo: new URL(
-        "/auth/konfirmasi?next=/auth/ubah-password",
-        clientEnv.NEXT_PUBLIC_SITE_URL,
-      ).toString(),
-    });
-
-    if (error) {
-      setFormError(authErrorMessage(error));
+    const result = await requestPasswordReset(values);
+    if (!result.ok) {
+      setFormError(result.message);
       return;
     }
 

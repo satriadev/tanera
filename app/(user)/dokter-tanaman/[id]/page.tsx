@@ -3,12 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
-import { requireUserPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { createClient } from "@/lib/supabase/server";
 import { getDiagnosisDetail } from "@/features/plant-doctor/server/queries";
 import { DiagnosisResultCard } from "@/features/plant-doctor";
+import { requireUserPage } from "@/lib/auth/guards";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

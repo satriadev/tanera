@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { requireVerifiedPage } from "@/lib/auth/guards";
 import {
   getListingDetail,
   getPriceRange,
   ListingDetailView,
 } from "@/features/marketplace";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export async function generateMetadata(props: {
   params: Promise<{ listingId: string }>;
@@ -32,7 +32,7 @@ export default async function ListingDetailPage(props: {
   params: Promise<{ listingId: string }>;
 }) {
   const { listingId } = await props.params;
-  const user = await requireVerifiedPage(`/jelajah/${listingId}`);
+  const user = await requireOnboardedPage(`/jelajah/${listingId}`);
 
   const listing = await getListingDetail(listingId, user.id);
   if (!listing) {

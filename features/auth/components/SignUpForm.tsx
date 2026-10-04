@@ -11,11 +11,9 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Separator } from "@/components/ui/Separator";
-import { clientEnv } from "@/lib/config/env";
-import { createClient } from "@/lib/supabase/client";
 import { GoogleButton } from "./GoogleButton";
 import { signUpSchema, type SignUpInput } from "../schema";
-import { authErrorMessage } from "../utils";
+import { signUp } from "../server/actions";
 
 export function SignUpForm() {
   const router = useRouter();
@@ -38,27 +36,18 @@ export function SignUpForm() {
 
   async function onSubmit(values: SignUpInput) {
     setFormError(null);
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signUp({
-      email: values.email,
-      password: values.password,
-      options: {
-        // Tautan verifikasi mengarah ke route handler kita, yang menukar
-        // token lalu mengarahkan ke onboarding.
-        emailRedirectTo: new URL(
-          "/auth/konfirmasi?next=/onboarding",
-          clientEnv.NEXT_PUBLIC_SITE_URL,
-        ).toString(),
-      },
-    });
-
-    if (error) {
-      setFormError(authErrorMessage(error));
+    const result = await signUp(values);
+    if (!result.ok) {
+      setFormError(result.message);
       return;
     }
 
-    router.push("/auth/daftar/berhasil");
+    // Konfirmasi email menyala → belum ada sesi, tunggu tautan verifikasi.
+    // Mati → sesi sudah ada, langsung ke onboarding.
+    router.replace(
+      result.data.needsVerification ? "/auth/daftar/berhasil" : "/onboarding",
+    );
+    router.refresh();
   }
 
   return (

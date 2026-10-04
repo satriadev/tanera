@@ -9,6 +9,7 @@ import {
   listThreads,
   threadFilterSchema,
 } from "@/features/chat";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Pesan",
@@ -20,6 +21,7 @@ export default async function ChatListPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOnboardedPage();
   const { peran } = threadFilterSchema.parse(await searchParams);
   const threads = await listThreads(peran);
 

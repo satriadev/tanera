@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireUser } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { ok, err, type ActionResult } from "@/lib/result";
 import { createForumPostSchema, createForumCommentSchema } from "../schema";
@@ -14,7 +14,7 @@ export async function createForumPostAction(
   input: unknown,
 ): Promise<ActionResult<{ postId: string }>> {
   try {
-    const user = await requireVerifiedUser();
+    const user = await requireUser();
 
     const parsed = createForumPostSchema.safeParse(input);
     if (!parsed.success) {
@@ -76,7 +76,7 @@ export async function addForumCommentAction(
   input: unknown,
 ): Promise<ActionResult<{ commentId: string }>> {
   try {
-    const user = await requireVerifiedUser();
+    const user = await requireUser();
 
     const parsed = createForumCommentSchema.safeParse(input);
     if (!parsed.success) {
@@ -143,7 +143,7 @@ export async function acceptForumAnswerAction(
   commentId: string,
 ): Promise<ActionResult<{ accepted: boolean }>> {
   try {
-    const user = await requireVerifiedUser();
+    const user = await requireUser();
     const supabase = await createClient();
 
     // Verifikasi: user adalah penulis post
@@ -228,7 +228,7 @@ export async function togglePostVoteAction(
   postId: string,
 ): Promise<ActionResult<{ upvoted: boolean }>> {
   try {
-    const user = await requireVerifiedUser();
+    const user = await requireUser();
     const supabase = await createClient();
 
     // 1. Cek apakah vote sudah ada
@@ -279,7 +279,7 @@ export async function toggleCommentVoteAction(
   postId: string,
 ): Promise<ActionResult<{ upvoted: boolean }>> {
   try {
-    const user = await requireVerifiedUser();
+    const user = await requireUser();
     const supabase = await createClient();
 
     const { data: existingVote } = await supabase

@@ -5,6 +5,7 @@ import { Banknote, PackageX, Sprout } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { BarterComposer, getBarterComposer } from "@/features/barter";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Ajukan Barter",
@@ -20,6 +21,7 @@ export default async function NewBarterPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOnboardedPage();
   const { listing } = await searchParams;
   if (typeof listing !== "string" || listing.length === 0) redirect("/jelajah");
 

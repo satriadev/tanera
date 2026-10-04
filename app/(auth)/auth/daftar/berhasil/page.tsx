@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MailCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
+import { ResendVerificationForm } from "@/features/auth";
 
 export const metadata: Metadata = {
   title: "Cek email Anda",
@@ -33,8 +34,10 @@ export default function DaftarBerhasilPage() {
         </div>
       </div>
 
+      <ResendVerificationForm />
+
       <div>
-        <Button asChild variant="secondary" className="w-full">
+        <Button asChild variant="ghost" className="w-full">
           <Link href="/auth/masuk">Kembali ke halaman masuk</Link>
         </Button>
       </div>

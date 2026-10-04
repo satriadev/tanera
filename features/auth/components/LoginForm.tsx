@@ -10,9 +10,9 @@ import { FormError, FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Separator } from "@/components/ui/Separator";
-import { createClient } from "@/lib/supabase/client";
 import { GoogleButton } from "./GoogleButton";
 import { loginSchema, type LoginInput } from "../schema";
+import { signIn } from "../server/actions";
 import { authErrorMessage, safeNextPath } from "../utils";
 
 export function LoginForm() {
@@ -35,15 +35,13 @@ export function LoginForm() {
 
   async function onSubmit(values: LoginInput) {
     setFormError(null);
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signInWithPassword(values);
-    if (error) {
-      setFormError(authErrorMessage(error));
+    const result = await signIn({ ...values, next });
+    if (!result.ok) {
+      setFormError(result.message);
       return;
     }
 
-    router.push(next);
+    router.replace(result.data.redirectTo);
     router.refresh();
   }
 

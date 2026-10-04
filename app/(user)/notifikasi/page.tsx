@@ -9,6 +9,7 @@ import {
   NotificationList,
   listNotifications,
 } from "@/features/notification";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Notifikasi",
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NotificationsPage() {
+  await requireOnboardedPage();
   const result = await listNotifications();
   const hasUnread = result.ok && result.data.some((n) => !n.read);
 

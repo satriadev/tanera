@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { nowIso } from "@/lib/mock/db";
 import {
   advanceDelivery as mockAdvance,
@@ -32,7 +32,7 @@ import {
 export async function advanceDelivery(
   input: unknown,
 ): Promise<ActionResult<{ transactionId: string }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = advanceDeliverySchema.safeParse(input); // 2
   if (!parsed.success) {
@@ -77,7 +77,7 @@ export async function advanceDelivery(
 export async function recordDeliveryLocation(
   input: unknown,
 ): Promise<ActionResult<{ transactionId: string }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = recordDeliveryLocationSchema.safeParse(input); // 2
   if (!parsed.success) {
@@ -116,7 +116,7 @@ export async function recordDeliveryLocation(
 export async function confirmReceipt(
   input: unknown,
 ): Promise<ActionResult<{ completed: boolean }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = confirmReceiptSchema.safeParse(input); // 2
   if (!parsed.success) {
@@ -148,7 +148,7 @@ export async function confirmReceipt(
 
 /** LOG-05: pop-up saran tampil SEKALI — dicatat lewat `shown_at`. */
 export async function markAdviceShown(input: unknown): Promise<ActionResult> {
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   const parsed = markAdviceShownSchema.safeParse(input);
   if (!parsed.success) return err("VALIDATION_FAILED");

@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { ReviewCard, ReviewForm, getReviewPage } from "@/features/reputation";
 import { TransactionHeader, getTransactionDetail } from "@/features/transaction";
 import { formatDate } from "@/lib/date";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Beri Ulasan",
@@ -22,6 +23,7 @@ export default async function ReviewPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireOnboardedPage();
   const { id } = await params;
   const [transaction, page] = await Promise.all([
     getTransactionDetail(id),

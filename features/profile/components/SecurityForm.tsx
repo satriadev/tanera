@@ -7,11 +7,10 @@ import { useRouter } from "next/navigation";
 import { KeyRound, Mail, CheckCircle2, AlertTriangle, Info, Check } from "lucide-react";
 
 import {
+  updatePassword,
   updatePasswordSchema,
   type UpdatePasswordInput,
-  authErrorMessage,
 } from "@/features/auth";
-import { createClient } from "@/lib/supabase/client";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -54,11 +53,10 @@ export function SecurityForm({ email, emailVerified }: SecurityFormProps) {
     setGlobalError(null);
     setSuccessMessage(null);
 
-    const supabase = createClient();
-    const { error } = await supabase.auth.updateUser({ password: data.password });
+    const result = await updatePassword(data);
 
-    if (error) {
-      setGlobalError(authErrorMessage(error));
+    if (!result.ok) {
+      setGlobalError(result.message);
       setIsPending(false);
       return;
     }

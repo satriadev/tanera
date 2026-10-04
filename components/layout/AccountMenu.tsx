@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/DropdownMenu";
 import { accountNav } from "@/lib/config/nav";
-import { createClient } from "@/lib/supabase/client";
+import { signOut } from "@/features/auth";
 
 function initials(fullName: string): string {
   return fullName
@@ -42,9 +42,8 @@ export function AccountMenu({
 
   async function handleSignOut() {
     setSigningOut(true);
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/auth/masuk");
+    await signOut();
+    router.replace("/auth/masuk");
     router.refresh();
   }
 

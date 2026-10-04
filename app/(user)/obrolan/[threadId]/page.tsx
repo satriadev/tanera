@@ -11,6 +11,7 @@ import {
   getPurchaseListing,
   getTransactionForThread,
 } from "@/features/transaction";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Ruang Negosiasi",
@@ -28,6 +29,7 @@ export default async function ChatRoomPage({
 }: {
   params: Promise<{ threadId: string }>;
 }) {
+  await requireOnboardedPage();
   const { threadId } = await params;
   const thread = await getThread(threadId);
   const transaction = await getTransactionForThread(threadId);

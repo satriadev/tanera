@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { History } from "lucide-react";
 
-import { requireUserPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { PlantDoctorScanner } from "@/features/plant-doctor";
+import { requireUserPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Dokter Tanaman | Tanera",

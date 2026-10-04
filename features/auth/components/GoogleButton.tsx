@@ -3,9 +3,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
-import { clientEnv } from "@/lib/config/env";
-import { createClient } from "@/lib/supabase/client";
-import { authErrorMessage, safeNextPath } from "../utils";
+import { signInWithGoogle } from "../server/actions";
 
 /**
  * Masuk dengan Google.
@@ -32,21 +30,14 @@ export function GoogleButton({ next }: { next?: string | null }) {
     setLoading(true);
     setError(null);
 
-    const supabase = createClient();
-    const callback = new URL("/auth/callback", clientEnv.NEXT_PUBLIC_SITE_URL);
-    callback.searchParams.set("next", safeNextPath(next));
-
-    const { error: signInError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: callback.toString() },
-    });
-
-    // Bila berhasil, peramban sudah berpindah ke Google dan baris di bawah
-    // tidak pernah tercapai.
-    if (signInError) {
-      setError(authErrorMessage(signInError));
+    const result = await signInWithGoogle({ next });
+    if (!result.ok) {
+      setError(result.message);
       setLoading(false);
+      return;
     }
+    // Pindah ke halaman persetujuan Google; kembali lewat /auth/callback.
+    window.location.assign(result.data.url);
   }
 
   return (

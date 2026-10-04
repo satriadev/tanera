@@ -17,6 +17,7 @@ import {
   signConsequences,
 } from "@/features/agreement";
 import { TransactionHeader, getTransactionDetail } from "@/features/transaction";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Dokumen Kesepakatan",
@@ -34,6 +35,7 @@ export default async function AgreementPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  await requireOnboardedPage();
   const { id } = await params;
   const { versi } = await searchParams;
   const [transaction, document, composer] = await Promise.all([

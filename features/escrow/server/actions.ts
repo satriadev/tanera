@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { createPaymentAndSimulateWebhook, payerOf } from "@/lib/mock/rpc";
 import { dbFor } from "@/lib/mock/viewer";
 import { err, ok, type ActionResult } from "@/lib/result";
@@ -28,7 +28,7 @@ import { payTransactionSchema } from "../schema";
 export async function payTransaction(
   input: unknown,
 ): Promise<ActionResult<{ transactionId: string }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = payTransactionSchema.safeParse(input); // 2
   if (!parsed.success) {

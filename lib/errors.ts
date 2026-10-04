@@ -20,6 +20,18 @@ export const ERROR_MESSAGES = {
   NOT_FOUND: "Yang Anda cari tidak ditemukan.",
   RATE_LIMITED: "Terlalu banyak permintaan. Coba lagi beberapa saat lagi.",
 
+  /* --- Autentikasi ----------------------------------------------------- */
+  AUTH_INVALID_CREDENTIALS: "Email atau password salah. Periksa kembali.",
+  AUTH_EMAIL_NOT_CONFIRMED:
+    "Email Anda belum diverifikasi. Buka tautan yang kami kirim ke email Anda.",
+  AUTH_EMAIL_EXISTS: "Email ini sudah terdaftar. Coba masuk, atau reset password.",
+  AUTH_WEAK_PASSWORD:
+    "Password terlalu mudah ditebak. Pakai minimal 8 karakter campuran.",
+  AUTH_SAME_PASSWORD: "Password baru tidak boleh sama dengan password lama.",
+  AUTH_RATE_LIMITED: "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.",
+  AUTH_LINK_EXPIRED: "Tautan sudah kedaluwarsa. Minta tautan baru.",
+  AUTH_OAUTH_FAILED: "Gagal masuk dengan Google. Coba lagi sebentar.",
+
   /* --- Listing ---------------------------------------------------------- */
   LISTING_CREATE_FAILED: "Listing gagal disimpan. Coba lagi.",
   LISTING_UPDATE_FAILED: "Perubahan listing gagal disimpan.",

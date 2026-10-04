@@ -1,6 +1,6 @@
 import "server-only";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireUser } from "@/lib/auth/guards";
 import { logger } from "@/lib/logger";
 import { createClient } from "@/lib/supabase/server";
 import { err, ok, type ActionResult } from "@/lib/result";
@@ -16,7 +16,7 @@ import type { NotificationPreferences, NotificationView } from "../types";
  */
 
 export async function listNotifications(): Promise<ActionResult<NotificationView[]>> {
-  const user = await requireVerifiedUser();
+  const user = await requireUser();
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -46,7 +46,7 @@ export async function listNotifications(): Promise<ActionResult<NotificationView
 
 /** Jumlah belum dibaca — untuk lencana di navigasi. Gagal dianggap nol. */
 export async function countUnreadNotifications(): Promise<number> {
-  const user = await requireVerifiedUser();
+  const user = await requireUser();
   const supabase = await createClient();
   const { count } = await supabase
     .from("notifications")
@@ -63,7 +63,7 @@ export async function countUnreadNotifications(): Promise<number> {
 export async function getNotificationPreferences(): Promise<
   ActionResult<NotificationPreferences>
 > {
-  const user = await requireVerifiedUser();
+  const user = await requireUser();
   const supabase = await createClient();
 
   const { data, error } = await supabase

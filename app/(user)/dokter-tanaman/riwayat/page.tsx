@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus, ScanLine } from "lucide-react";
 
-import { requireUserPage } from "@/lib/auth/guards";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -11,6 +10,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { ListSkeleton } from "@/components/shared/Skeletons";
 import { listMyDiagnoses } from "@/features/plant-doctor/server/queries";
 import { DiagnosisHistoryCard } from "@/features/plant-doctor";
+import { requireUserPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Riwayat Dokter Tanaman | Tanera",

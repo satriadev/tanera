@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { serverEnv } from "@/lib/config/env";
 import { newId, nextSequence, nowIso } from "@/lib/mock/db";
 import { insertMessage } from "@/lib/mock/rpc";
@@ -31,7 +31,7 @@ import { assess, mockArbiterAi, resolveSelection } from "./arbiter";
 export async function assessBarterOffer(
   input: unknown,
 ): Promise<ActionResult<ArbiterResult>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = barterSelectionSchema.safeParse(input); // 2
   if (!parsed.success) {
@@ -57,7 +57,7 @@ export async function assessBarterOffer(
 export async function submitBarterOffer(
   input: unknown,
 ): Promise<ActionResult<{ threadId: string; transactionId: string }>> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = submitBarterOfferSchema.safeParse(input); // 2
   if (!parsed.success) {

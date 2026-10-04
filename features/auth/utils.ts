@@ -1,54 +1,54 @@
+import { ERROR_MESSAGES, type ErrorCode } from "@/lib/errors";
+
 /**
- * Pemetaan error Supabase Auth ke pesan Bahasa Indonesia.
+ * Pemetaan error Supabase Auth ke kode error Tanera.
  *
  * Pesan mentah dari Supabase berbahasa Inggris dan sebagian bersifat teknis
  * ("AuthApiError: Invalid login credentials"). Pengguna tidak boleh melihat
- * itu — SPEC.md §6.9.
+ * itu — SPEC.md §6.9. Server Action mengembalikan kodenya; pesannya ada di
+ * `lib/errors.ts`.
  */
 
-const MESSAGES: Record<string, string> = {
-  invalid_credentials: "Email atau password salah. Periksa kembali.",
-  email_not_confirmed:
-    "Email Anda belum diverifikasi. Buka tautan yang kami kirim ke email Anda.",
-  user_already_exists: "Email ini sudah terdaftar. Coba masuk, atau reset password.",
-  email_exists: "Email ini sudah terdaftar. Coba masuk, atau reset password.",
-  weak_password: "Password terlalu mudah ditebak. Pakai minimal 8 karakter campuran.",
-  over_request_rate_limit:
-    "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.",
-  over_email_send_rate_limit:
-    "Terlalu banyak permintaan email. Tunggu beberapa menit, lalu coba lagi.",
-  same_password: "Password baru tidak boleh sama dengan password lama.",
-  otp_expired: "Tautan sudah kedaluwarsa. Minta tautan baru.",
-  oauth_failed: "Gagal masuk dengan Google. Coba lagi sebentar.",
-  validation_failed: "Ada isian yang belum benar. Periksa kembali.",
+const BY_CODE: Record<string, ErrorCode> = {
+  invalid_credentials: "AUTH_INVALID_CREDENTIALS",
+  email_not_confirmed: "AUTH_EMAIL_NOT_CONFIRMED",
+  user_already_exists: "AUTH_EMAIL_EXISTS",
+  email_exists: "AUTH_EMAIL_EXISTS",
+  weak_password: "AUTH_WEAK_PASSWORD",
+  same_password: "AUTH_SAME_PASSWORD",
+  over_request_rate_limit: "AUTH_RATE_LIMITED",
+  over_email_send_rate_limit: "AUTH_RATE_LIMITED",
+  otp_expired: "AUTH_LINK_EXPIRED",
+  flow_state_expired: "AUTH_LINK_EXPIRED",
+  oauth_failed: "AUTH_OAUTH_FAILED",
+  validation_failed: "VALIDATION_FAILED",
 };
 
-const FALLBACK = "Terjadi kesalahan. Coba lagi sebentar.";
-
 /**
- * Menerima error apa pun dan mengembalikan pesan yang aman ditampilkan.
- *
- * Menerima `unknown` karena pemanggil tidak selalu tahu bentuk error dari
- * SDK; kepercayaan datang dari pemeriksaan di dalam fungsi ini.
+ * Menerima error apa pun dari SDK dan mengembalikan kode yang aman.
+ * Menerima `unknown` karena bentuk error SDK tidak selalu sama.
  */
-export function authErrorMessage(error: unknown): string {
-  if (!error || typeof error !== "object") return FALLBACK;
+export function authErrorCode(error: unknown): ErrorCode {
+  if (!error || typeof error !== "object") return "UNKNOWN";
 
   const code = "code" in error ? error.code : undefined;
-  if (typeof code === "string" && code in MESSAGES) return MESSAGES[code];
+  if (typeof code === "string" && code in BY_CODE) return BY_CODE[code] ?? "UNKNOWN";
 
   // Supabase versi lama tidak selalu mengisi `code`; cocokkan pesannya.
   const message =
     "message" in error && typeof error.message === "string"
       ? error.message.toLowerCase()
       : "";
+  if (message.includes("invalid login credentials")) return "AUTH_INVALID_CREDENTIALS";
+  if (message.includes("email not confirmed")) return "AUTH_EMAIL_NOT_CONFIRMED";
+  if (message.includes("already registered")) return "AUTH_EMAIL_EXISTS";
+  if (message.includes("rate limit")) return "AUTH_RATE_LIMITED";
+  return "UNKNOWN";
+}
 
-  if (message.includes("invalid login credentials")) return MESSAGES.invalid_credentials;
-  if (message.includes("email not confirmed")) return MESSAGES.email_not_confirmed;
-  if (message.includes("already registered")) return MESSAGES.user_already_exists;
-  if (message.includes("rate limit")) return MESSAGES.over_request_rate_limit;
-
-  return FALLBACK;
+/** Pesan untuk kode error yang datang lewat query string (`?error=`). */
+export function authErrorMessage(error: unknown): string {
+  return ERROR_MESSAGES[authErrorCode(error)];
 }
 
 /**
@@ -59,6 +59,8 @@ export function authErrorMessage(error: unknown): string {
  */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next) return "/beranda";
-  if (!next.startsWith("/") || next.startsWith("//")) return "/beranda";
+  if (!next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
+    return "/beranda";
+  }
   return next;
 }

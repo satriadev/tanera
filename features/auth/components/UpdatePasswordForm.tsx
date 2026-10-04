@@ -8,9 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FormError, FormField } from "@/components/shared/FormField";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { createClient } from "@/lib/supabase/client";
 import { updatePasswordSchema, type UpdatePasswordInput } from "../schema";
-import { authErrorMessage } from "../utils";
+import { updatePassword } from "../server/actions";
 
 export function UpdatePasswordForm() {
   const router = useRouter();
@@ -27,15 +26,13 @@ export function UpdatePasswordForm() {
 
   async function onSubmit(values: UpdatePasswordInput) {
     setFormError(null);
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.updateUser({ password: values.password });
-    if (error) {
-      setFormError(authErrorMessage(error));
+    const result = await updatePassword(values);
+    if (!result.ok) {
+      setFormError(result.message);
       return;
     }
 
-    router.push("/beranda");
+    router.replace("/beranda");
     router.refresh();
   }
 

@@ -8,6 +8,7 @@ import { PayButton, getPaymentPage } from "@/features/escrow";
 import { TransactionHeader, getTransactionDetail } from "@/features/transaction";
 import { env } from "@/lib/config/env";
 import { ESCROW_AUTO_RELEASE_EXPLAINER, ESCROW_EXPLAINER } from "@/lib/copy";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Pembayaran",
@@ -20,6 +21,7 @@ export default async function PaymentPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireOnboardedPage();
   const { id } = await params;
   const [transaction, payment] = await Promise.all([
     getTransactionDetail(id),

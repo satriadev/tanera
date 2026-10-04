@@ -14,6 +14,7 @@ export { SignUpForm } from "./components/SignUpForm";
 export { ForgotPasswordForm } from "./components/ForgotPasswordForm";
 export { UpdatePasswordForm } from "./components/UpdatePasswordForm";
 export { GoogleButton } from "./components/GoogleButton";
+export { ResendVerificationForm } from "./components/ResendVerificationForm";
 
 export {
   loginSchema,
@@ -28,4 +29,15 @@ export type {
   UpdatePasswordInput,
 } from "./schema";
 
-export { authErrorMessage, safeNextPath } from "./utils";
+export { authErrorCode, authErrorMessage, safeNextPath } from "./utils";
+
+// Server Actions ("use server" — aman untuk Client Components)
+export {
+  requestPasswordReset,
+  resendVerification,
+  signIn,
+  signInWithGoogle,
+  signOut,
+  signUp,
+  updatePassword,
+} from "./server/actions";

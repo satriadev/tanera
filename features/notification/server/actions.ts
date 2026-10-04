@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireUser } from "@/lib/auth/guards";
 import { logger } from "@/lib/logger";
 import { err, ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ import { markNotificationReadSchema, updatePreferenceSchema } from "../schema";
  */
 
 export async function markNotificationRead(input: unknown): Promise<ActionResult> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireUser(); // 1
 
   const parsed = markNotificationReadSchema.safeParse(input); // 2
   if (!parsed.success) {
@@ -46,7 +46,7 @@ export async function markNotificationRead(input: unknown): Promise<ActionResult
 }
 
 export async function markAllNotificationsRead(): Promise<ActionResult> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireUser(); // 1
   // 2 — tanpa masukan. 3 — hanya baris milik sendiri.
   const supabase = await createClient();
   const { error } = await supabase // 4
@@ -68,7 +68,7 @@ export async function markAllNotificationsRead(): Promise<ActionResult> {
 export async function updateNotificationPreference(
   input: unknown,
 ): Promise<ActionResult> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireUser(); // 1
 
   const parsed = updatePreferenceSchema.safeParse(input); // 2
   if (!parsed.success) {

@@ -2,12 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Warehouse } from "lucide-react";
 
-import { requireVerifiedPage } from "@/lib/auth/guards";
 import { listMyListings } from "@/features/listing/server/queries";
 import { ListingList } from "@/features/listing";
 
 import { ListSkeleton } from "@/components/shared/Skeletons";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
   title: "Kebunku — Panen | Tanera",
@@ -28,7 +28,7 @@ async function PanenContent({ userId }: { userId: string }) {
 }
 
 export default async function PanenPage() {
-  const user = await requireVerifiedPage("/panen");
+  const user = await requireOnboardedPage("/panen");
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
