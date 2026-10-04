@@ -6,10 +6,7 @@ import { logger } from "@/lib/logger";
 import { SIGNED_IMAGE_URL_TTL_SECONDS } from "@/lib/config/constants";
 import { mapRowToInventoryItem } from "./mappers";
 import { INVENTORY_STORAGE_BUCKET } from "../constants";
-import { getMockInventoryItems, getMockInventoryItem } from "./mock";
 import type { InventoryItem } from "../types";
-
-const USE_MOCK = !process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("supabase.co");
 
 /**
  * Bucket `inventory-images` privat (SPEC.md §8.4): tidak ada URL publiknya.
@@ -47,11 +44,6 @@ async function withSignedImageUrls(
  * Dipakai oleh fitur barter (Juli) lewat features/inventory/index.ts.
  */
 export async function listMyInventory(userId: string): Promise<InventoryItem[]> {
-  if (USE_MOCK) {
-    logger.info("inventory.listMyInventory: menggunakan mock");
-    return getMockInventoryItems();
-  }
-
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("inventory_items")
@@ -99,11 +91,6 @@ export async function getInventoryItem(
   userId: string,
   itemId: string,
 ): Promise<InventoryItem | null> {
-  if (USE_MOCK) {
-    logger.info("inventory.getInventoryItem: menggunakan mock", { itemId });
-    return getMockInventoryItem(itemId);
-  }
-
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("inventory_items")
@@ -129,7 +116,7 @@ export async function getInventoryItem(
     .single();
 
   if (error) {
-    if (error.code === "PGRST116") return null;
+    if (error.code === "PGRST116" || error.code === "22P02") return null;
     logger.error("inventory.getInventoryItem error", { error: error.message, itemId });
     throw new AppError("UNKNOWN");
   }

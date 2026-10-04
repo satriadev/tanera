@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { err, ok } from "@/lib/result";
 import { logger } from "@/lib/logger";
@@ -19,7 +19,7 @@ export async function createInventoryItem(
   input: unknown,
 ): Promise<ActionResult<{ id: string }>> {
   // 1. Autentikasi
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   // 2. Validasi Zod
   const parsed = inventoryFormSchema.safeParse(input);
@@ -81,7 +81,7 @@ export async function updateInventoryItem(
   input: unknown,
 ): Promise<ActionResult<void>> {
   // 1. Autentikasi
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   // 2. Validasi Zod
   const parsed = inventoryFormSchema.safeParse(input);
@@ -146,7 +146,7 @@ export async function updateInventoryItem(
  */
 export async function deleteInventoryItem(itemId: string): Promise<ActionResult<void>> {
   // 1. Autentikasi
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   // 2-3. Cek kepemilikan
   const existing = await getInventoryItem(user.id, itemId);

@@ -4,21 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { mapRowToOwnListing } from "./mappers";
-import { getMockOwnListings, getMockOwnListing } from "./mock";
 import type { OwnListing } from "../types";
-
-const USE_MOCK = !process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("supabase.co");
 
 /**
  * Daftar listing milik pengguna yang sedang masuk.
  * Kolom disebut eksplisit — tidak ada select("*") (BR-09).
  */
 export async function listMyListings(userId: string): Promise<OwnListing[]> {
-  if (USE_MOCK) {
-    logger.info("listing.listMyListings: menggunakan mock");
-    return getMockOwnListings();
-  }
-
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("listings")
@@ -69,11 +61,6 @@ export async function getOwnListing(
   userId: string,
   listingId: string,
 ): Promise<OwnListing | null> {
-  if (USE_MOCK) {
-    logger.info("listing.getOwnListing: menggunakan mock", { listingId });
-    return getMockOwnListing(listingId);
-  }
-
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("listings")
@@ -105,7 +92,7 @@ export async function getOwnListing(
     .single();
 
   if (error) {
-    if (error.code === "PGRST116") return null; // tidak ditemukan
+    if (error.code === "PGRST116" || error.code === "22P02") return null; // tidak ditemukan
     logger.error("listing.getOwnListing error", { error: error.message, listingId });
     throw new AppError("UNKNOWN");
   }

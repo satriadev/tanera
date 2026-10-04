@@ -7,15 +7,8 @@ import {
   mapRowToListingDetail,
   mapRowToMapItem,
 } from "./mappers";
-import {
-  getMockNearbyListings,
-  getMockListingDetail,
-  getMockMapListings,
-  MOCK_CATEGORIES,
-  MOCK_USER_APPROX_LOCATION,
-  mockCatalogListings,
-} from "./mock";
 import type { PriceRange } from "@/components/shared/PriceEstimate";
+import { AppError } from "@/lib/errors";
 import type {
   ListingSummary,
   MarketplaceDetail,
@@ -23,151 +16,124 @@ import type {
   MarketplaceSearchParams,
 } from "../types";
 
-const USE_MOCK = !process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("supabase.co");
+/**
+ * Kueri katalog — MKT-03 sampai MKT-05. Sumber data: Supabase.
+ *
+ * Tidak ada lagi jatuh ke data tiruan saat kueri gagal: di produksi, error
+ * database yang tampil sebagai katalog palsu jauh lebih berbahaya daripada
+ * halaman error. Kegagalan dilempar sebagai `AppError` dan ditangani
+ * `app/error.tsx`.
+ */
+
+/** Titik pusat katalog: titik publik (ter-snap) dan radius jelajah pengguna. */
+export type SearchOrigin = { lat: number; lng: number; radiusM: number };
+
+export async function getSearchOrigin(): Promise<SearchOrigin | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_search_origin" as never);
+  if (error) {
+    logger.error("marketplace.getSearchOrigin gagal", { code: error.code });
+    throw new AppError("UNKNOWN", { cause: error });
+  }
+  const row = (
+    data as unknown as { lat: number; lng: number; radius_m: number }[] | null
+  )?.[0];
+  return row ? { lat: row.lat, lng: row.lng, radiusM: row.radius_m } : null;
+}
+
+type NearbyListingRpcRow = {
+  id: string;
+  title: string;
+  category_id: string;
+  category_name: string | null;
+  unit: string;
+  quantity_available: number;
+  trade_mode: string;
+  price_per_unit: number | null;
+  harvest_date: string | null;
+  area_label: string | null;
+  distance_m: number | null;
+  image_path: string | null;
+  supplier_id: string;
+  supplier_username: string;
+  supplier_name: string;
+  supplier_trust_score: number;
+  created_at: string;
+  approx_lat: number;
+  approx_lng: number;
+  total_count: number;
+};
+
+async function fetchNearby(
+  params: MarketplaceSearchParams,
+  origin: SearchOrigin,
+): Promise<NearbyListingRpcRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("nearby_listings", {
+    p_lat: origin.lat,
+    p_lng: origin.lng,
+    p_radius_m: Math.round(params.radiusKm * 1000),
+    p_trade_mode:
+      params.tradeMode && params.tradeMode !== "all" ? params.tradeMode : undefined,
+    p_category_id: params.categoryId || undefined,
+    p_query: params.query || undefined,
+    p_min_price: params.minPrice || undefined,
+    p_max_price: params.maxPrice || undefined,
+    p_sort: params.sort,
+    p_limit: params.limit,
+    p_offset: (params.page - 1) * params.limit,
+  });
+  if (error) {
+    logger.error("marketplace.nearby_listings gagal", { code: error.code });
+    throw new AppError("UNKNOWN", { cause: error });
+  }
+  return (data ?? []) as unknown as NearbyListingRpcRow[];
+}
+
+function toSummary(row: NearbyListingRpcRow): ListingSummary {
+  return mapRowToListingSummary({ ...row, status: "active" });
+}
 
 /**
- * Mengambil daftar panen terdekat berdasarkan radius dan filter.
- * Memanggil fungsi RPC PostGIS `nearby_listings` di database.
+ * Panen terdekat dari titik pengguna. `origin` null berarti pengguna belum
+ * punya titik lokasi — halaman menampilkan ajakan mengatur lokasi, bukan
+ * katalog dari titik tebakan.
  */
 export async function getNearbyListings(params: MarketplaceSearchParams): Promise<{
   items: ListingSummary[];
   total: number;
+  origin: SearchOrigin | null;
 }> {
-  if (USE_MOCK) {
-    logger.info("marketplace.getNearbyListings: menggunakan mock", { params });
-    return getMockNearbyListings(params);
-  }
+  const origin = await getSearchOrigin();
+  if (!origin) return { items: [], total: 0, origin: null };
 
-  try {
-    const supabase = await createClient();
-
-    // Dapatkan titik approx pengguna yang sedang masuk dari profil
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    let userLat = MOCK_USER_APPROX_LOCATION.lat;
-    let userLng = MOCK_USER_APPROX_LOCATION.lng;
-
-    if (user) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("approx_point")
-        .eq("id", user.id)
-        .single();
-
-      if (profile?.approx_point && typeof profile.approx_point === "object") {
-        const pt = profile.approx_point as { coordinates?: [number, number] };
-        if (Array.isArray(pt.coordinates) && pt.coordinates.length >= 2) {
-          userLng = pt.coordinates[0];
-          userLat = pt.coordinates[1];
-        }
-      }
-    }
-
-    const tradeModeParam =
-      params.tradeMode && params.tradeMode !== "all" ? params.tradeMode : null;
-
-    const { data, error } = await supabase.rpc("nearby_listings", {
-      p_lat: userLat,
-      p_lng: userLng,
-      p_radius_m: params.radiusKm * 1000,
-      p_trade_mode: tradeModeParam,
-      p_category_id: params.categoryId || null,
-      p_query: params.query || null,
-      p_min_price: params.minPrice || null,
-      p_max_price: params.maxPrice || null,
-      p_sort: params.sort,
-      p_limit: params.limit,
-      p_offset: (params.page - 1) * params.limit,
-    });
-
-    if (error) {
-      logger.warn("marketplace.getNearbyListings RPC gagal, jatuh ke mock", {
-        error: error.message,
-      });
-      return getMockNearbyListings(params);
-    }
-
-    type NearbyListingRpcRow = {
-      id: string;
-      title: string;
-      category_id: string;
-      category_name: string | null;
-      unit: string;
-      quantity_available: number;
-      trade_mode: string;
-      price_per_unit: number | null;
-      harvest_date: string | null;
-      area_label: string | null;
-      distance_m: number | null;
-      image_path: string | null;
-      supplier_id: string;
-      supplier_username: string;
-      supplier_name: string;
-      supplier_trust_score: number;
-      created_at: string;
-    };
-
-    const rows = (data ?? []) as unknown as NearbyListingRpcRow[];
-    const items = rows.map((row) =>
-      mapRowToListingSummary({
-        id: row.id,
-        title: row.title,
-        category_id: row.category_id,
-        category_name: row.category_name,
-        unit: row.unit,
-        quantity_available: row.quantity_available,
-        trade_mode: row.trade_mode,
-        price_per_unit: row.price_per_unit,
-        harvest_date: row.harvest_date,
-        area_label: row.area_label,
-        distance_m: row.distance_m,
-        image_path: row.image_path,
-        supplier_id: row.supplier_id,
-        supplier_username: row.supplier_username,
-        supplier_name: row.supplier_name,
-        supplier_trust_score: row.supplier_trust_score,
-        created_at: row.created_at,
-        status: "active",
-      }),
-    );
-
-    return { items, total: items.length };
-  } catch (err: unknown) {
-    logger.warn("marketplace.getNearbyListings pengecualian, jatuh ke mock", {
-      err: err instanceof Error ? err.message : String(err),
-    });
-    return getMockNearbyListings(params);
-  }
+  const rows = await fetchNearby(params, origin);
+  return {
+    items: rows.map(toSummary),
+    total: Number(rows[0]?.total_count ?? 0),
+    origin,
+  };
 }
 
 /**
- * Mengambil daftar listing untuk penanda peta katalog (Fase 8).
- * Titik koordinat selalu berupa koordinat ter-snap (approx).
+ * Penanda peta katalog. Koordinat berasal dari `approx_point` listing yang
+ * sudah ter-snap ±300 m; tetap dilewatkan `snapToGrid` di mapper sebagai
+ * lapis kedua.
  */
-export async function getNearbyMapListings(
-  params: MarketplaceSearchParams,
-): Promise<MarketplaceMapItem[]> {
-  if (USE_MOCK) {
-    logger.info("marketplace.getNearbyMapListings: menggunakan mock", { params });
-    return getMockMapListings(params);
-  }
+export async function getNearbyMapListings(params: MarketplaceSearchParams): Promise<{
+  items: MarketplaceMapItem[];
+  origin: SearchOrigin | null;
+}> {
+  const origin = await getSearchOrigin();
+  if (!origin) return { items: [], origin: null };
 
-  try {
-    const { items } = await getNearbyListings(params);
-    return items.map((item) =>
-      mapRowToMapItem(item, {
-        lat: MOCK_USER_APPROX_LOCATION.lat,
-        lng: MOCK_USER_APPROX_LOCATION.lng,
-      }),
-    );
-  } catch (err) {
-    logger.warn("marketplace.getNearbyMapListings gagal, jatuh ke mock", {
-      err: err instanceof Error ? err.message : String(err),
-    });
-    return getMockMapListings(params);
-  }
+  const rows = await fetchNearby({ ...params, page: 1, limit: 50 }, origin);
+  return {
+    items: rows.map((row) =>
+      mapRowToMapItem(toSummary(row), { lat: row.approx_lat, lng: row.approx_lng }),
+    ),
+    origin,
+  };
 }
 
 /**
@@ -178,11 +144,6 @@ export async function getListingDetail(
   id: string,
   currentUserId?: string,
 ): Promise<MarketplaceDetail | null> {
-  if (USE_MOCK) {
-    logger.info("marketplace.getListingDetail: menggunakan mock", { id });
-    return getMockListingDetail(id);
-  }
-
   try {
     const supabase = await createClient();
 
@@ -227,11 +188,10 @@ export async function getListingDetail(
       .single();
 
     if (error) {
-      if (error.code === "PGRST116") return null;
-      logger.warn("marketplace.getListingDetail error, jatuh ke mock", {
-        error: error.message,
-      });
-      return getMockListingDetail(id);
+      // PGRST116: tidak ada baris. 22P02: ID bukan UUID (tautan rusak).
+      if (error.code === "PGRST116" || error.code === "22P02") return null;
+      logger.error("marketplace.getListingDetail gagal", { code: error.code });
+      throw new AppError("UNKNOWN", { cause: error });
     }
 
     if (!data) return null;
@@ -249,10 +209,11 @@ export async function getListingDetail(
       supplier: supplierObj,
     });
   } catch (err) {
-    logger.warn("marketplace.getListingDetail exception, jatuh ke mock", {
+    if (err instanceof AppError) throw err;
+    logger.error("marketplace.getListingDetail pengecualian", {
       err: err instanceof Error ? err.message : String(err),
     });
-    return getMockListingDetail(id);
+    throw new AppError("UNKNOWN", { cause: err });
   }
 }
 
@@ -260,26 +221,18 @@ export async function getListingDetail(
  * Mengambil daftar kategori produk untuk filter dropdown.
  */
 export async function listCategories(): Promise<{ id: string; name: string }[]> {
-  if (USE_MOCK) {
-    return MOCK_CATEGORIES;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, name")
+    .is("parent_id", null)
+    .order("sort_order", { ascending: true });
+
+  if (error) {
+    logger.error("marketplace.listCategories gagal", { code: error.code });
+    throw new AppError("UNKNOWN", { cause: error });
   }
-
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("categories")
-      .select("id, name")
-      .is("parent_id", null)
-      .order("sort_order", { ascending: true });
-
-    if (error || !data || data.length === 0) {
-      return MOCK_CATEGORIES;
-    }
-
-    return data;
-  } catch {
-    return MOCK_CATEGORIES;
-  }
+  return data;
 }
 
 /**
@@ -300,9 +253,6 @@ export async function getListingTradeSnapshot(
 ): Promise<ListingTradeSnapshot | null> {
   const detail = await getListingDetail(id, currentUserId);
   if (!detail) return null;
-
-  const fromMock = mockCatalogListings.find((l) => l.id === id);
-  if (fromMock) return { ...detail, barterReferenceValue: fromMock.barterReferenceValue };
 
   try {
     const supabase = await createClient();

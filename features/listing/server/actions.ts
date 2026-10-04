@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { PriceRange } from "@/components/shared/PriceEstimate";
 import { redirect } from "next/navigation";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { err, ok } from "@/lib/result";
 import { logger } from "@/lib/logger";
@@ -35,7 +35,7 @@ export async function setListingStatus(
   newStatus: SettableStatus,
 ): Promise<ActionResult<void>> {
   // 1. Autentikasi
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   // 2. Validasi input
   if (!listingId || !["paused", "active", "archived"].includes(newStatus)) {
@@ -99,14 +99,14 @@ export async function setListingStatus(
  *   3. otorisasi domain
  *   4. pastikan setiap imagePath diawali <user_id>/
  *   5. mutasi listings + listing_images
- *   6. sinkron inventaris bila barter (TODO(Juli))
+ *   6. sinkron inventaris barter lewat `sync_listing_inventory` (atomik)
  *   7. revalidatePath
  */
 export async function createListing(
   input: unknown,
 ): Promise<ActionResult<{ id: string }>> {
   // 1. Autentikasi
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   // 2. Validasi Zod
   const parsed = listingFormSchema.safeParse(input);
@@ -179,10 +179,8 @@ export async function createListing(
     }
   }
 
-  // 6. Sinkron inventaris barter — TODO(Juli): ganti dengan fungsi atomik sync_listing_inventory
-  if (data.tradeMode === "barter" || data.tradeMode === "both") {
-    await syncBarterInventory(supabase, user.id, listing.id, data);
-  }
+  // 6. Sinkron inventaris barter (atomik di database)
+  await syncListingInventory(supabase, listing.id);
 
   // 7. Revalidasi
   revalidatePath("/panen");
@@ -199,7 +197,7 @@ export async function updateListing(
   input: unknown,
 ): Promise<ActionResult<void>> {
   // 1. Autentikasi
-  const user = await requireVerifiedUser();
+  const user = await requireOnboardedUser();
 
   // 2. Validasi Zod
   const parsed = listingFormSchema.safeParse(input);
@@ -285,18 +283,9 @@ export async function updateListing(
     }
   }
 
-  // 7. Sinkron inventaris barter — TODO(Juli): ganti dengan fungsi atomik sync_listing_inventory
-  if (data.tradeMode === "barter" || data.tradeMode === "both") {
-    await syncBarterInventory(supabase, user.id, listingId, data);
-  } else {
-    // Listing tidak lagi barter — hapus linked_listing_id pada item inventaris
-    // TODO(Juli): tangani sesuai kesepakatan bersama saat ada fungsi atomik
-    await supabase
-      .from("inventory_items")
-      .update({ linked_listing_id: null })
-      .eq("linked_listing_id", listingId)
-      .eq("owner_id", user.id);
-  }
+  // 7. Sinkron inventaris barter (atomik di database). Listing yang tidak
+  //    lagi dibarter melepas tautan inventarisnya di fungsi yang sama.
+  await syncListingInventory(supabase, listingId);
 
   // 8. Revalidasi
   revalidatePath("/panen");
@@ -308,59 +297,22 @@ export async function updateListing(
 }
 
 /**
- * Sinkronisasi item inventaris untuk listing barter.
- * TODO(Juli): ganti dengan panggilan rpc('sync_listing_inventory', { listing_id })
- * agar sinkron terjadi dalam satu transaksi atomik.
+ * Menyamakan item inventaris tertaut dengan listing — `sync_listing_inventory`.
+ * Kegagalannya tidak menggagalkan listing yang sudah tersimpan, tetapi
+ * dicatat: barang barter yang tidak masuk inventaris tidak dapat ditawarkan.
  */
-async function syncBarterInventory(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: any,
-  userId: string,
+async function syncListingInventory(
+  supabase: Awaited<ReturnType<typeof createClient>>,
   listingId: string,
-  data: {
-    title: string;
-    categoryId: string;
-    unit: string;
-    quantityAvailable: number;
-    barterReferenceValue?: number | null;
-  },
 ): Promise<void> {
-  try {
-    // Cari apakah sudah ada item inventaris yang terhubung
-    const { data: existing } = await supabase
-      .from("inventory_items")
-      .select("id")
-      .eq("linked_listing_id", listingId)
-      .eq("owner_id", userId)
-      .single();
-
-    if (existing) {
-      // Perbarui item yang sudah ada
-      await supabase
-        .from("inventory_items")
-        .update({
-          name: data.title,
-          quantity: data.quantityAvailable,
-          reference_value_per_unit: data.barterReferenceValue ?? 0,
-          unit: data.unit,
-          category_id: data.categoryId,
-        })
-        .eq("id", existing.id);
-    } else {
-      // Buat item inventaris baru
-      await supabase.from("inventory_items").insert({
-        owner_id: userId,
-        linked_listing_id: listingId,
-        name: data.title,
-        quantity: data.quantityAvailable,
-        reference_value_per_unit: data.barterReferenceValue ?? 0,
-        unit: data.unit,
-        category_id: data.categoryId,
-      });
-    }
-  } catch (e) {
-    // Kegagalan sinkron tidak memblokir operasi listing
-    logger.error("syncBarterInventory gagal", { error: e, listingId, userId });
+  const { error } = await supabase.rpc(
+    "sync_listing_inventory" as never,
+    {
+      p_listing_id: listingId,
+    } as never,
+  );
+  if (error) {
+    logger.error("listing.syncListingInventory gagal", { code: error.code, listingId });
   }
 }
 
@@ -417,7 +369,7 @@ const priceHintSchema = z.object({ categoryId: z.string().min(1).max(64) });
 export async function getPriceHint(
   input: unknown,
 ): Promise<ActionResult<PriceRange | null>> {
-  await requireVerifiedUser(); // 1
+  await requireOnboardedUser(); // 1
 
   const parsed = priceHintSchema.safeParse(input); // 2
   if (!parsed.success) return err("VALIDATION_FAILED");

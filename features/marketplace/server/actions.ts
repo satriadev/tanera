@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { AppError } from "@/lib/errors";
 import { ok, err, type ActionResult } from "@/lib/result";
 import { logger } from "@/lib/logger";
@@ -27,7 +27,7 @@ export async function startPurchaseNegotiation(
 ): Promise<ActionResult<{ threadId: string; redirectUrl: string }>> {
   try {
     // 1. Autentikasi
-    const user = await requireVerifiedUser();
+    const user = await requireOnboardedUser();
 
     // 2. Validasi input
     const parsed = purchaseInputSchema.safeParse(input);
@@ -102,7 +102,7 @@ export async function startInquiry(
   input: unknown,
 ): Promise<ActionResult<{ threadId: string; redirectUrl: string }>> {
   try {
-    const user = await requireVerifiedUser();
+    const user = await requireOnboardedUser();
 
     const parsed = inquiryInputSchema.safeParse(input);
     if (!parsed.success) {

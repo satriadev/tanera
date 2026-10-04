@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
-import { requireVerifiedPage } from "@/lib/auth/guards";
+import { MapPin } from "lucide-react";
+
 import { PageHeader } from "@/components/layout/PageHeader";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { ListingGridSkeleton } from "@/components/shared/Skeletons";
 import {
   getNearbyListings,
@@ -12,6 +14,7 @@ import {
   CatalogGrid,
   CatalogViewToggle,
 } from "@/features/marketplace";
+import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
   title: "Jelajah Panen | Tanera",
@@ -22,12 +25,12 @@ export const metadata: Metadata = {
 export default async function JelajahPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireVerifiedPage("/jelajah");
+  await requireOnboardedPage("/jelajah");
 
   const resolvedParams = await props.searchParams;
   const parsedParams = parseMarketplaceParams(resolvedParams);
 
-  const [categories, { items, total }] = await Promise.all([
+  const [categories, { items, total, origin }] = await Promise.all([
     listCategories(),
     getNearbyListings(parsedParams),
   ]);
@@ -45,7 +48,16 @@ export default async function JelajahPage(props: {
 
       {/* Listings Grid */}
       <Suspense fallback={<ListingGridSkeleton count={8} />}>
-        <CatalogGrid listings={items} total={total} params={parsedParams} />
+        {origin ? (
+          <CatalogGrid listings={items} total={total} params={parsedParams} />
+        ) : (
+          <EmptyState
+            icon={MapPin}
+            title="Lokasi Anda belum diatur"
+            description="Katalog menampilkan panen di sekitar titik lokasi Anda. Atur lokasi terlebih dahulu."
+            action={{ label: "Atur Lokasi", href: "/pengaturan/lokasi" }}
+          />
+        )}
       </Suspense>
     </div>
   );
