@@ -34,6 +34,8 @@ export type DiagnosisDetail = {
   id: string;
   mode: DiagnosisMode;
   imagePath: string;
+  /** URL bertanda tangan 1 jam — bucket `plant-scans` privat (SPEC.md §9.8). */
+  imageUrl: string | null;
   imageHash: string;
   contextInput: {
     plantType?: string;

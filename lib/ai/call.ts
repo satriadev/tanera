@@ -1,8 +1,13 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
+
 import { env } from "@/lib/config/env";
 import { logger } from "@/lib/logger";
+import type { Database } from "@/types/database";
+
+import { AI_FEATURE_DB } from "./usage";
 
 /**
  * Tipe fitur AI — dipakai untuk pencatatan `ai_usage_logs`.
@@ -43,6 +48,11 @@ export async function callAi<T>(opts: {
   timeoutMs?: number;
   maxRetries?: number;
   temperature?: number;
+  /**
+   * Klien untuk mencatat `ai_usage_logs`. Bawaan: klien sesi pengguna.
+   * Cron (tanpa sesi) wajib mengoper klien service role-nya.
+   */
+  client?: SupabaseClient<Database>;
 }): Promise<AiCallResult<T>> {
   const startedAt = Date.now();
 
@@ -130,6 +140,7 @@ export async function callAi<T>(opts: {
         rawText: rawText.slice(0, 200),
       });
       await logUsage(
+        opts.client,
         opts.feature,
         opts.userId,
         model,
@@ -149,6 +160,7 @@ export async function callAi<T>(opts: {
         issues: validated.error.issues.slice(0, 5),
       });
       await logUsage(
+        opts.client,
         opts.feature,
         opts.userId,
         model,
@@ -168,6 +180,7 @@ export async function callAi<T>(opts: {
     const usage: AiUsage = { inputTokens, outputTokens, latencyMs, estimatedCostIdr };
 
     await logUsage(
+      opts.client,
       opts.feature,
       opts.userId,
       model,
@@ -185,6 +198,7 @@ export async function callAi<T>(opts: {
       error: err instanceof Error ? err.message : String(err),
     });
     await logUsage(
+      opts.client,
       opts.feature,
       opts.userId,
       model,
@@ -198,6 +212,7 @@ export async function callAi<T>(opts: {
 }
 
 async function logUsage(
+  client: SupabaseClient<Database> | undefined,
   feature: AiFeature,
   userId: string | null,
   model: string,
@@ -206,27 +221,30 @@ async function logUsage(
   ok: boolean,
   errorCode: string | null,
 ): Promise<void> {
+  const inputTokens = usageMetadata.promptTokenCount ?? 0;
+  const outputTokens = usageMetadata.candidatesTokenCount ?? 0;
   try {
-    const { createClient } = await import("@/lib/supabase/server");
-    const supabase = await createClient();
-
-    await supabase.from("ai_usage_logs").insert({
-      feature,
-      model,
-      user_id: userId,
-      input_tokens: usageMetadata.promptTokenCount ?? 0,
-      output_tokens: usageMetadata.candidatesTokenCount ?? 0,
-      latency_ms: latencyMs,
-      estimated_cost_idr: Math.round(
-        (((usageMetadata.promptTokenCount ?? 0) +
-          (usageMetadata.candidatesTokenCount ?? 0)) /
-          1000) *
-          100,
-      ),
-      ok,
-      error_code: errorCode,
-      // Prompt dan gambar TIDAK disimpan — hanya metrik. SPEC.md §10.7.
-    });
+    const supabase =
+      client ?? (await (await import("@/lib/supabase/server")).createClient());
+    // `record_ai_usage()` mengambil user_id dari sesi; argumen `p_user_id`
+    // hanya dihormati untuk service role (cron).
+    const { error } = await supabase.rpc(
+      "record_ai_usage" as never,
+      {
+        p_feature: AI_FEATURE_DB[feature],
+        p_model: model,
+        p_input_tokens: inputTokens,
+        p_output_tokens: outputTokens,
+        p_latency_ms: latencyMs,
+        p_estimated_cost_idr: Math.round(((inputTokens + outputTokens) / 1000) * 100),
+        p_ok: ok,
+        p_error_code: errorCode,
+        p_user_id: userId,
+        // Prompt dan gambar TIDAK disimpan — hanya metrik. SPEC.md §10.7.
+      } as never,
+    );
+    if (error)
+      logger.warn("callAi: gagal mencatat ai_usage_logs", { feature, code: error.code });
   } catch {
     // Kegagalan pencatatan tidak boleh melempar — hanya catat ke logger.
     logger.warn("callAi: gagal mencatat ke ai_usage_logs", { feature });

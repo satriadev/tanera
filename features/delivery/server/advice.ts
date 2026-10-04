@@ -126,6 +126,7 @@ async function forecastFor(
 
 /** Saran dari AI, atau `null` bila rate limit habis / AI gagal. */
 async function adviseWithAi(
+  supabase: Supabase,
   input: AdviceInput,
   items: { name: string; quantity: number; unit: string }[],
   forecast: {
@@ -135,11 +136,11 @@ async function adviseWithAi(
     fetchedAt: string | null;
   },
 ): Promise<LogisticsAdviceOutput | null> {
-  const [hourly, daily] = await Promise.all([
-    checkRateLimit("logistics-advice", input.sender_id, "hourly"),
-    checkRateLimit("logistics-advice", input.sender_id, "daily"),
-  ]);
-  if (!hourly.allowed || !daily.allowed) return null;
+  const quota = await checkRateLimit("logistics-advice", {
+    userId: input.sender_id,
+    client: supabase,
+  });
+  if (!quota.allowed) return null;
   if (!env.server.GEMINI_API_KEY) return null;
 
   const result = await callAi({
@@ -155,6 +156,7 @@ async function adviseWithAi(
     schema: logisticsAdviceSchema,
     timeoutMs: 12_000,
     temperature: 0.3,
+    client: supabase,
   });
   return result.ok ? result.data : null;
 }
@@ -222,7 +224,7 @@ export async function generateLogisticsAdvice(
     snapshotId = snapshot?.id ?? null;
   }
 
-  const ai = await adviseWithAi(input, items, {
+  const ai = await adviseWithAi(supabase, input, items, {
     origin: origin?.point ?? null,
     destination: destination?.point ?? null,
     provider: provider ? (PROVIDER_LABEL[provider] ?? provider) : null,

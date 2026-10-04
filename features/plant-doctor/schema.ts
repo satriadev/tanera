@@ -36,3 +36,10 @@ export type PlantDoctorInput = z.infer<typeof plantDoctorInputSchema>;
 export const markHelpfulSchema = z.object({
   diagnosisId: z.string().uuid(),
 });
+
+/** DOC-07 — `Tanyakan ke Warga` dari hasil diagnosis. */
+export const askCommunitySchema = z.object({
+  diagnosisId: z.uuid(),
+  title: z.string(),
+  body: z.string(),
+});

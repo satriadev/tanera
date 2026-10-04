@@ -5,10 +5,10 @@ import { ArrowLeft } from "lucide-react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { createClient } from "@/lib/supabase/server";
 import { getDiagnosisDetail } from "@/features/plant-doctor/server/queries";
 import { DiagnosisResultCard } from "@/features/plant-doctor";
 import { requireUserPage } from "@/lib/auth/guards";
+import { formatDate } from "@/lib/date";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -27,20 +27,6 @@ export default async function DokterTanamanDetailPage(props: {
   const diagnosis = await getDiagnosisDetail(id, user.id);
   if (!diagnosis) {
     notFound();
-  }
-
-  // Ambil signed URL untuk gambar (gambar bucket privat, tidak pernah publik)
-  let signedImageUrl: string | null = null;
-  if (diagnosis.imagePath && !diagnosis.imagePath.startsWith("mock/")) {
-    try {
-      const supabase = await createClient();
-      const { data: signedData } = await supabase.storage
-        .from("plant-scans")
-        .createSignedUrl(diagnosis.imagePath, 3600);
-      signedImageUrl = signedData?.signedUrl ?? null;
-    } catch {
-      signedImageUrl = null;
-    }
   }
 
   const pageTitle = diagnosis.conditionName
@@ -65,11 +51,11 @@ export default async function DokterTanamanDetailPage(props: {
 
       <PageHeader
         title={pageTitle}
-        description={`Pemeriksaan dilakukan pada ${new Date(diagnosis.createdAt).toLocaleDateString("id-ID", { dateStyle: "long" })}.`}
+        description={`Pemeriksaan dilakukan pada ${formatDate(diagnosis.createdAt)}.`}
       />
 
       <div className="rounded-lg border border-border bg-surface p-4 sm:p-6">
-        <DiagnosisResultCard diagnosis={diagnosis} signedImageUrl={signedImageUrl} />
+        <DiagnosisResultCard diagnosis={diagnosis} signedImageUrl={diagnosis.imageUrl} />
       </div>
     </div>
   );

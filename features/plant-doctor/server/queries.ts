@@ -1,158 +1,148 @@
 import "server-only";
 
-import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
+
+import { AppError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
-import { getMockDiagnoses, getMockDiagnosisDetail } from "./mock";
-import type { DiagnosisSummary, DiagnosisDetail } from "../types";
+import { createClient } from "@/lib/supabase/server";
 
-const USE_MOCK = !process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("supabase.co");
+import type { DiagnosisDetail, DiagnosisSummary } from "../types";
 
 /**
- * Kueri Plant Doctor — sisi server.
+ * Kueri Plant Doctor — DOC-01 sampai DOC-07.
  *
- * Semua kueri mengambil kolom eksplisit (tanpa select *).
- * Mock dibalik bentuk yang sama bila DB belum siap.
+ * Kolom eksplisit, RLS hanya pemilik. Gambar ada di bucket privat
+ * `plant-scans`; yang keluar dari lapisan ini hanya URL bertanda tangan
+ * berumur pendek, tidak pernah URL publik (SPEC.md §9.8).
  */
 
-/**
- * Ambil daftar diagnosis milik pengguna, terbaru dulu.
- */
+const SIGNED_URL_TTL_S = 3600;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const stepsSchema = z
+  .array(
+    z.object({
+      order: z.number(),
+      action: z.string(),
+      materials: z.array(z.string()),
+      timing: z.string(),
+    }),
+  )
+  .length(3);
+const stringList = z.array(z.string());
+const contextSchema = z
+  .object({
+    plantType: z.string().optional(),
+    plantAge: z.string().optional(),
+    growingMedium: z.string().optional(),
+    symptoms: z.string().optional(),
+  })
+  .nullable();
+
+/** Daftar diagnosis milik pengguna, terbaru dulu. Gagal → melempar (ErrorState). */
 export async function listMyDiagnoses(userId: string): Promise<DiagnosisSummary[]> {
-  if (USE_MOCK) {
-    return getMockDiagnoses();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("plant_diagnoses")
+    .select(
+      "id, mode, image_path, condition_name, confidence, low_confidence, created_at",
+    )
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) {
+    logger.error("plant-doctor.listMyDiagnoses gagal", { code: error.code });
+    throw new AppError("UNKNOWN", { cause: error });
   }
 
-  try {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase
-      .from("plant_diagnoses")
-      .select(
-        "id, mode, image_path, condition_name, confidence, low_confidence, created_at",
-      )
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(50);
-
-    if (error) {
-      logger.warn("plant-doctor.listMyDiagnoses: DB query failed, fallback ke mock", {
-        error: error.message,
-      });
-      return getMockDiagnoses();
-    }
-
-    return (data ?? []).map((row) => ({
-      id: row.id,
-      mode: row.mode as DiagnosisSummary["mode"],
-      imagePath: row.image_path,
-      conditionName: row.condition_name,
-      confidence: Number(row.confidence),
-      lowConfidence: row.low_confidence,
-      createdAt: row.created_at,
-    }));
-  } catch (err) {
-    logger.warn("plant-doctor.listMyDiagnoses: exception, fallback ke mock", {
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return getMockDiagnoses();
-  }
+  return data.map((row) => ({
+    id: row.id,
+    mode: row.mode,
+    imagePath: row.image_path,
+    conditionName: row.condition_name,
+    confidence: Number(row.confidence ?? 0),
+    lowConfidence: row.low_confidence,
+    createdAt: row.created_at,
+  }));
 }
 
-/**
- * Ambil detail diagnosis berdasarkan ID.
- * Mengembalikan null bila tidak ditemukan atau bukan milik pengguna.
- */
+/** Detail satu diagnosis. `null` bila tidak ada atau bukan milik pengguna. */
 export async function getDiagnosisDetail(
   id: string,
   userId: string,
 ): Promise<DiagnosisDetail | null> {
-  if (USE_MOCK) {
-    return getMockDiagnosisDetail(id);
+  if (!UUID.test(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("plant_diagnoses")
+    .select(
+      "id, mode, image_path, image_hash, context_input, condition_name, confidence, cause_summary, steps, prevention, sellability, shelf_life_days, observations, handling_notes, low_confidence, retake_guidance, model, marked_helpful, created_at",
+    )
+    .eq("id", id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    logger.error("plant-doctor.getDiagnosisDetail gagal", { code: error.code });
+    throw new AppError("UNKNOWN", { cause: error });
   }
+  if (!data) return null;
 
-  try {
-    const supabase = await createClient();
+  const { data: signed } = await supabase.storage
+    .from("plant-scans")
+    .createSignedUrl(data.image_path, SIGNED_URL_TTL_S);
 
-    const { data, error } = await supabase
-      .from("plant_diagnoses")
-      .select(
-        `id, mode, image_path, image_hash, context_input,
-         condition_name, confidence, cause_summary, steps, prevention,
-         sellability, shelf_life_days, observations, handling_notes,
-         low_confidence, retake_guidance, model, marked_helpful, created_at`,
-      )
-      .eq("id", id)
-      .eq("user_id", userId)
-      .maybeSingle();
+  const list = (value: unknown) => {
+    const parsed = stringList.safeParse(value);
+    return parsed.success ? parsed.data : null;
+  };
+  const steps = stepsSchema.safeParse(data.steps);
+  const context = contextSchema.safeParse(data.context_input);
 
-    if (error) {
-      logger.warn("plant-doctor.getDiagnosisDetail: DB query failed, fallback ke mock", {
-        error: error.message,
-      });
-      return getMockDiagnosisDetail(id);
-    }
-    if (!data) {
-      // Periksa apakah ini salah satu ID mock
-      return getMockDiagnosisDetail(id);
-    }
-
-    return {
-      id: data.id,
-      mode: data.mode as DiagnosisDetail["mode"],
-      imagePath: data.image_path,
-      imageHash: data.image_hash,
-      contextInput: data.context_input as DiagnosisDetail["contextInput"],
-      conditionName: data.condition_name,
-      confidence: Number(data.confidence),
-      causeSummary: data.cause_summary,
-      steps: data.steps as DiagnosisDetail["steps"],
-      prevention: data.prevention,
-      sellability: data.sellability as DiagnosisDetail["sellability"],
-      shelfLifeDays: data.shelf_life_days,
-      observations: data.observations as string[] | null,
-      handlingNotes: data.handling_notes as string[] | null,
-      lowConfidence: data.low_confidence,
-      retakeGuidance: data.retake_guidance as string[] | null,
-      model: data.model,
-      markedHelpful: data.marked_helpful ?? false,
-      createdAt: data.created_at,
-    };
-  } catch (err) {
-    logger.warn("plant-doctor.getDiagnosisDetail: exception, fallback ke mock", {
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return getMockDiagnosisDetail(id);
-  }
+  return {
+    id: data.id,
+    mode: data.mode,
+    imagePath: data.image_path,
+    imageUrl: signed?.signedUrl ?? null,
+    imageHash: data.image_hash ?? "",
+    contextInput: context.success ? context.data : null,
+    conditionName: data.condition_name,
+    confidence: Number(data.confidence ?? 0),
+    causeSummary: data.cause_summary,
+    // DOC-03: tepat 3 langkah, atau tidak ada sama sekali.
+    steps: steps.success ? steps.data : null,
+    prevention: data.prevention,
+    sellability: data.sellability,
+    shelfLifeDays: data.shelf_life_days,
+    observations: list(data.observations),
+    handlingNotes: list(data.handling_notes),
+    lowConfidence: data.low_confidence,
+    retakeGuidance: list(data.retake_guidance),
+    model: data.model,
+    markedHelpful: data.marked_helpful ?? false,
+    createdAt: data.created_at,
+  };
 }
 
 /**
- * Cek cache: apakah sudah ada diagnosis untuk (image_hash, mode) dalam 24 jam?
- * Mengembalikan ID diagnosis yang di-cache, atau null.
+ * Cache: diagnosis untuk (image_hash, mode) milik pengguna dalam 24 jam
+ * (SPEC.md §9.8). Gagal → `null`; cek cache tidak boleh menghentikan diagnosis.
  */
 export async function findCachedDiagnosis(
   imageHash: string,
-  mode: string,
+  mode: "disease" | "harvest_quality",
   userId: string,
 ): Promise<string | null> {
   const supabase = await createClient();
-
-  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-
   const { data, error } = await supabase
     .from("plant_diagnoses")
     .select("id")
     .eq("image_hash", imageHash)
     .eq("mode", mode)
     .eq("user_id", userId)
-    .gte("created_at", cutoff)
+    .gte("created_at", new Date(Date.now() - 24 * 3_600_000).toISOString())
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-
-  if (error) {
-    // Kegagalan cek cache tidak boleh menghentikan diagnosis
-    return null;
-  }
-
+  if (error) return null;
   return data?.id ?? null;
 }

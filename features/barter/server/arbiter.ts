@@ -361,11 +361,8 @@ export async function explainWithAi(
 ): Promise<ArbiterResult["ai"]> {
   const candidates = recommendationCandidates(resolved, selection, assessment);
 
-  const [hourly, daily] = await Promise.all([
-    checkRateLimit("barter-arbiter", userId, "hourly"),
-    checkRateLimit("barter-arbiter", userId, "daily"),
-  ]);
-  if (!hourly.allowed || !daily.allowed) return null;
+  const quota = await checkRateLimit("barter-arbiter", { userId });
+  if (!quota.allowed) return null;
 
   if (!env.server.GEMINI_API_KEY && !env.isProduction) {
     return rulesExplanation(resolved, selection, assessment, candidates);

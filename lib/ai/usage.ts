@@ -1,27 +1,33 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import { logger } from "@/lib/logger";
-import { env } from "@/lib/config/env";
+import type { Database } from "@/types/database";
+
 import type { AiFeature } from "./call";
 
 /**
- * Helper rate limiting untuk endpoint AI.
+ * Pembatasan laju AI — SPEC.md §9.10.
  *
- * TODO(Juli): Ganti implementasi ini dengan Upstash Ratelimit saat
- * UPSTASH_REDIS_REST_URL dan UPSTASH_REDIS_REST_TOKEN tersedia.
- *
- * Implementasi sekarang: in-memory store (tidak persisten antar-request di
- * produksi). Cocok hanya untuk pengembangan lokal — di produksi tanpa
- * Upstash, rate limit TIDAK bekerja, dan SPEC.md §9.10 mengharuskan
- * "gagal tertutup" (tolak permintaan) bila limiter mati.
+ * Kuota dihitung dan dipesan di Postgres (`consume_ai_quota()`, migrasi
+ * `20261004000900_ai_usage.sql`): berlaku lintas instance, atomik per
+ * pengguna + fitur, tanpa layanan tambahan. GAGAL TERTUTUP — fungsi gagal
+ * atau tanpa pengguna berarti AI tidak dipanggil.
  */
 
-type RateLimitConfig = {
-  hourly: number;
-  daily: number;
+/** Nama fitur di kode → nama di `ai_usage_logs` / kuota. */
+export const AI_FEATURE_DB: Record<AiFeature, string> = {
+  "plant-doctor": "plant_doctor",
+  // Dua mode Plant Doctor berbagi satu kuota.
+  "harvest-quality": "plant_doctor",
+  "barter-arbiter": "barter_arbiter",
+  "logistics-advice": "logistics_advice",
+  "forum-assistant": "forum_assistant",
+  "listing-quality": "listing_quality",
 };
 
-const RATE_LIMIT_CONFIG: Record<string, RateLimitConfig> = {
+const RATE_LIMIT_CONFIG: Record<AiFeature, { hourly: number; daily: number }> = {
   "plant-doctor": { hourly: 20, daily: 60 },
   "harvest-quality": { hourly: 20, daily: 60 },
   "barter-arbiter": { hourly: 60, daily: 200 },
@@ -30,61 +36,40 @@ const RATE_LIMIT_CONFIG: Record<string, RateLimitConfig> = {
   "listing-quality": { hourly: 30, daily: 100 },
 };
 
-// In-memory fallback — tidak persisten, hanya untuk dev
-const memoryStore = new Map<string, { count: number; resetAt: number }>();
-
 type RateLimitResult =
   { allowed: true } | { allowed: false; reason: "RATE_LIMITED" | "LIMITER_DOWN" };
 
 /**
- * Periksa rate limit untuk kombinasi fitur + pengguna.
- *
- * @param feature - Fitur AI yang dipanggil
- * @param userId - ID pengguna (wajib; endpoint AI selalu memerlukan auth)
- * @param window - "hourly" atau "daily"
+ * Pesan satu kuota untuk `userId` pada `feature` (jendela jam dan hari
+ * sekaligus). Tanpa `client`, dipakai klien sesi — `user_id` diambil dari
+ * sesi oleh database. Cron mengoper klien service role-nya.
  */
 export async function checkRateLimit(
   feature: AiFeature,
-  userId: string,
-  window: "hourly" | "daily" = "hourly",
+  opts: { userId: string; client?: SupabaseClient<Database> },
 ): Promise<RateLimitResult> {
   const config = RATE_LIMIT_CONFIG[feature];
-  if (!config) {
-    logger.warn("checkRateLimit: fitur tidak dikenal, tolak demi keamanan", { feature });
-    return { allowed: false, reason: "LIMITER_DOWN" };
-  }
-
-  const limit = window === "hourly" ? config.hourly : config.daily;
-  const windowMs = window === "hourly" ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
-
-  // Fallback in-memory untuk pengembangan (TODO(Juli): integrasikan Upstash saat dependensi dipasang)
-
-  // Fallback in-memory untuk pengembangan
-  if (env.isProduction) {
-    // Di produksi tanpa Upstash, tolak semua (gagal tertutup)
-    logger.error(
-      "checkRateLimit: Upstash tidak dikonfigurasi di produksi — tolak permintaan",
+  try {
+    const supabase =
+      opts.client ?? (await (await import("@/lib/supabase/server")).createClient());
+    const { data, error } = await supabase.rpc(
+      "consume_ai_quota" as never,
       {
-        feature,
-      },
+        p_feature: AI_FEATURE_DB[feature],
+        p_hourly: config.hourly,
+        p_daily: config.daily,
+        p_user_id: opts.userId,
+      } as never,
     );
+    if (error) {
+      logger.error("checkRateLimit: pembatas tidak tersedia — tolak", {
+        feature,
+        code: error.code,
+      });
+      return { allowed: false, reason: "LIMITER_DOWN" };
+    }
+    return data === true ? { allowed: true } : { allowed: false, reason: "RATE_LIMITED" };
+  } catch {
     return { allowed: false, reason: "LIMITER_DOWN" };
   }
-
-  // In-memory (dev only)
-  const key = `${feature}:${userId}:${window}`;
-  const now = Date.now();
-  const entry = memoryStore.get(key);
-
-  if (!entry || now > entry.resetAt) {
-    memoryStore.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true };
-  }
-
-  if (entry.count >= limit) {
-    return { allowed: false, reason: "RATE_LIMITED" };
-  }
-
-  entry.count += 1;
-  return { allowed: true };
 }

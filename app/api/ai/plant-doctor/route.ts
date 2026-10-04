@@ -41,12 +41,8 @@ export async function POST(request: Request) {
   }
 
   // 2. Rate limit — dua jendela (jam dan hari)
-  const [hourlyCheck, dailyCheck] = await Promise.all([
-    checkRateLimit("plant-doctor", user.id, "hourly"),
-    checkRateLimit("plant-doctor", user.id, "daily"),
-  ]);
-
-  if (!hourlyCheck.allowed || !dailyCheck.allowed) {
+  const quota = await checkRateLimit("plant-doctor", { userId: user.id });
+  if (!quota.allowed) {
     return NextResponse.json({ ok: false, code: "RATE_LIMITED" }, { status: 429 });
   }
 
@@ -73,7 +69,7 @@ export async function POST(request: Request) {
   const { mode, imagePath, context } = parsed.data;
 
   // Pastikan imagePath diawali dengan <user_id>/
-  if (!imagePath.startsWith(`${user.id}/`)) {
+  if (!imagePath.startsWith(`${user.id}/`) || imagePath.includes("..")) {
     logger.warn("plant-doctor: imagePath tidak diawali user_id", {
       userId: user.id,
       imagePath: imagePath.slice(0, 60),
@@ -117,61 +113,44 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, diagnosisId: cachedId, fromCache: true });
   }
 
-  // 6. Panggil AI (atau mock bila non-produksi tanpa API key)
-  const isApiKeyAvailable = Boolean(env.server.GEMINI_API_KEY);
+  // 6. Panggil AI. Tanpa GEMINI_API_KEY `callAi` gagal → DIAGNOSIS_FAILED;
+  //    tidak ada diagnosis tiruan — hasil palsu berlabel AI menyesatkan.
+  const result =
+    mode === "disease"
+      ? await callAi({
+          feature: "plant-doctor",
+          userId: user.id,
+          prompt: buildDiseaseDiagnosisPrompt(context),
+          images: [{ mimeType, data: imageBytes }],
+          schema: plantDiseaseSchema,
+          timeoutMs: 20_000,
+          temperature: 0.2,
+        })
+      : await callAi({
+          feature: "harvest-quality",
+          userId: user.id,
+          prompt: buildHarvestQualityPrompt(context),
+          images: [{ mimeType, data: imageBytes }],
+          schema: harvestQualitySchema,
+          timeoutMs: 20_000,
+          temperature: 0.2,
+        });
 
-  let diagnosisData: Record<string, unknown>;
-  let modelName: string;
-
-  if (!isApiKeyAvailable && !env.isProduction) {
-    // Mode mock — non-produksi tanpa API key
-    const { getMockDiagnosisResult } =
-      await import("@/features/plant-doctor/server/mock");
-    const mockResult = getMockDiagnosisResult(mode, "success");
-    diagnosisData = mockResult as Record<string, unknown>;
-    modelName = "mock";
-  } else {
-    // Mode AI nyata
-    const result =
-      mode === "disease"
-        ? await callAi({
-            feature: "plant-doctor",
-            userId: user.id,
-            prompt: buildDiseaseDiagnosisPrompt(context),
-            images: [{ mimeType, data: imageBytes }],
-            schema: plantDiseaseSchema,
-            timeoutMs: 20_000,
-            temperature: 0.2,
-          })
-        : await callAi({
-            feature: "harvest-quality",
-            userId: user.id,
-            prompt: buildHarvestQualityPrompt(context),
-            images: [{ mimeType, data: imageBytes }],
-            schema: harvestQualitySchema,
-            timeoutMs: 20_000,
-            temperature: 0.2,
-          });
-
-    if (!result.ok) {
-      // Degradasi sesuai SPEC.md §9.10 — tidak ada hasil separuh
-      logger.warn("plant-doctor: callAi gagal", { code: result.code });
-      return NextResponse.json(
-        {
-          ok: false,
-          code: result.code === "RATE_LIMITED" ? "RATE_LIMITED" : "DIAGNOSIS_FAILED",
-          message:
-            result.code === "RATE_LIMITED"
-              ? "Terlalu banyak permintaan. Coba lagi beberapa saat lagi."
-              : "Diagnosis gagal. Coba lagi atau tanyakan ke warga.",
-        },
-        { status: result.code === "RATE_LIMITED" ? 429 : 503 },
-      );
-    }
-
-    diagnosisData = result.data as Record<string, unknown>;
-    modelName = env.server.GEMINI_MODEL;
+  if (!result.ok) {
+    // Degradasi sesuai SPEC.md §9.10 — tidak ada hasil separuh
+    logger.warn("plant-doctor: callAi gagal", { code: result.code });
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "DIAGNOSIS_FAILED",
+        message: "Diagnosis gagal. Coba lagi atau tanyakan ke warga.",
+      },
+      { status: 503 },
+    );
   }
+
+  const diagnosisData = result.data as Record<string, unknown>;
+  const modelName = env.server.GEMINI_MODEL;
 
   // 7. Pasca-pemrosesan dan guard bahan terlarang
   const isLowConfidence =
