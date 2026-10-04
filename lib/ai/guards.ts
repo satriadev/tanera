@@ -91,3 +91,12 @@ export function guardMaterials(
 
   return { ok: true };
 }
+
+/**
+ * Bahan terlarang di teks bebas — untuk keluaran AI tanpa daftar bahan
+ * terstruktur (jawaban Forum Assistant). Mengembalikan bahan yang ditemukan.
+ */
+export function findProhibitedMaterials(texts: string[]): string[] {
+  const haystack = texts.join(" ").toLowerCase();
+  return PROHIBITED_MATERIALS.filter((material) => haystack.includes(material));
+}

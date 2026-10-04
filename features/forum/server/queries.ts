@@ -2,6 +2,8 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth/session";
+import { logger } from "@/lib/logger";
+import type { Database } from "@/types/database";
 import { mapPostToSummary, mapWeeklyHitRow } from "./mappers";
 import type {
   ForumCategory,
@@ -83,28 +85,49 @@ export async function listForumPosts(
     }
 
     // 3. Filter Status
+    // FRM-05: jawaban AI TIDAK menandai kiriman terjawab — `answered_by_ai`
+    // tetap terhitung belum terjawab warga.
     if (params.status === "terjawab") {
-      query = query.in("state", ["answered_by_community", "answered_by_ai", "closed"]);
+      query = query.in("state", ["answered_by_community", "closed"]);
     } else if (params.status === "belum_terjawab") {
-      query = query.eq("state", "open");
+      query = query.in("state", ["open", "answered_by_ai"]);
     } else if (params.status === "ai_only") {
       query = query.eq("state", "answered_by_ai");
     }
 
     // 4. Pencarian Teks
     if (params.q && params.q.trim().length > 0) {
-      const searchTerm = params.q.trim();
-      query = query.or(`title.ilike.%${searchTerm}%,body.ilike.%${searchTerm}%`);
+      // Koma, titik, kurung, dan tanda kutip adalah sintaks filter PostgREST
+      // di dalam `.or()`; `%`/`_`/`*` wildcard ILIKE. Dibuang agar kata kunci
+      // tidak dapat menyisipkan filter lain.
+      const searchTerm = params.q
+        .trim()
+        .replace(/[,.()"'%_*\\]/g, " ")
+        .replace(/\s+/g, " ")
+        .slice(0, 80)
+        .trim();
+      if (searchTerm.length > 0) {
+        query = query.or(`title.ilike.%${searchTerm}%,body.ilike.%${searchTerm}%`);
+      }
     }
 
     // 5. Pengurutan
+    let weeklyRank: Map<string, number> | null = null;
     if (params.sort === "terpopuler") {
       query = query.order("comment_count", { ascending: false });
     } else if (params.sort === "belum_terjawab") {
-      // Prioritaskan open
-      query = query.order("created_at", { ascending: false });
+      query = query
+        .in("state", ["open", "answered_by_ai"])
+        .order("created_at", { ascending: false });
     } else if (params.sort === "weekly_hits") {
-      query = query.order("upvote_count", { ascending: false });
+      // FRM-07: upvote 7 hari terakhir (materialized view), bukan total.
+      const { data: hits } = await supabase
+        .from("forum_weekly_hits")
+        .select("post_id")
+        .order("weekly_upvotes", { ascending: false })
+        .limit(100);
+      weeklyRank = new Map((hits ?? []).map((h, i) => [h.post_id, i]));
+      query = query.in("id", [...weeklyRank.keys()]);
     } else {
       // Default: terbaru
       query = query.order("created_at", { ascending: false });
@@ -116,7 +139,12 @@ export async function listForumPosts(
     const { data: posts, error } = await query;
 
     if (error || !posts) {
+      if (error) logger.warn("forum.listPosts gagal", { code: error.code });
       return [];
+    }
+    if (weeklyRank) {
+      const rank = weeklyRank;
+      posts.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
     }
 
     // Ambil upvote status milik user jika sedang login
@@ -179,54 +207,16 @@ export async function getWeeklyHits(limit: number = 5): Promise<ForumWeeklyHit[]
       .order("weekly_upvotes", { ascending: false })
       .limit(limit);
 
-    if (!error && hits && hits.length > 0) {
+    if (!error && hits) {
       return hits.map((h) =>
         mapWeeklyHitRow(h as unknown as Parameters<typeof mapWeeklyHitRow>[0]),
       );
     }
 
-    // Fallback: Jika view belum disegarkan atau kosong, ambil top posts dari tabel forum_posts
-    const { data: fallbackPosts } = await supabase
-      .from("forum_posts")
-      .select(
-        `
-        id,
-        title,
-        kind,
-        upvote_count,
-        comment_count,
-        created_at,
-        profiles:author_id (
-          full_name,
-          username
-        ),
-        categories:category_id (
-          name
-        )
-      `,
-      )
-      .order("upvote_count", { ascending: false })
-      .limit(limit);
-
-    if (!fallbackPosts) return [];
-
-    return fallbackPosts.map((p) => {
-      const author = p.profiles as unknown as {
-        full_name: string | null;
-        username: string | null;
-      } | null;
-      const category = p.categories as unknown as { name: string } | null;
-      return {
-        postId: p.id,
-        title: p.title,
-        kind: p.kind,
-        weeklyUpvotes: p.upvote_count ?? 0,
-        commentCount: p.comment_count ?? 0,
-        authorName: author?.full_name ?? author?.username ?? "Warga Tanera",
-        categoryName: category?.name ?? null,
-        createdAt: p.created_at,
-      };
-    });
+    // Tanpa fallback ke `upvote_count` total: FRM-07 menuntut upvote 7 hari
+    // terakhir, bukan sepanjang waktu. View kosong → keadaan kosong.
+    if (error) logger.warn("forum.weeklyHits gagal", { code: error.code });
+    return [];
   } catch {
     return [];
   }
@@ -372,10 +362,8 @@ export async function getForumComments(postId: string): Promise<ForumComment[]> 
         `
         id,
         body,
-        depth,
         parent_id,
-        is_accepted,
-        is_ai_generated,
+        is_ai,
         upvote_count,
         created_at,
         profiles:author_id (
@@ -391,15 +379,23 @@ export async function getForumComments(postId: string): Promise<ForumComment[]> 
       .eq("post_id", postId)
       .order("created_at", { ascending: true });
 
-    if (error || !rows) return [];
+    if (error || !rows) {
+      if (error) logger.warn("forum.comments gagal", { code: error.code });
+      return [];
+    }
+
+    const { data: post } = await supabase
+      .from("forum_posts")
+      .select("accepted_comment_id")
+      .eq("id", postId)
+      .maybeSingle();
+    const acceptedId = post?.accepted_comment_id ?? null;
 
     type RawCommentRow = {
       id: string;
       body: string;
-      depth: number;
       parent_id: string | null;
-      is_accepted: boolean;
-      is_ai_generated: boolean;
+      is_ai: boolean;
       upvote_count: number;
       created_at: string;
       profiles: {
@@ -433,10 +429,10 @@ export async function getForumComments(postId: string): Promise<ForumComment[]> 
     const mapped: ForumComment[] = castRows.map((r) => ({
       id: r.id,
       body: r.body,
-      depth: r.depth,
+      depth: r.parent_id ? 1 : 0,
       parentId: r.parent_id,
-      isAccepted: Boolean(r.is_accepted),
-      isAiGenerated: Boolean(r.is_ai_generated),
+      isAccepted: r.id === acceptedId,
+      isAiGenerated: r.is_ai,
       upvoteCount: r.upvote_count ?? 0,
       hasUpvoted: userUpvotedCommentIds.has(r.id),
       author: {
@@ -469,3 +465,49 @@ export async function getForumComments(postId: string): Promise<ForumComment[]> 
     return [];
   }
 }
+
+export type OutbreakSignal = {
+  categoryName: string;
+  postCount: number;
+  latestPostId: string;
+  latestTitle: string;
+};
+
+/**
+ * FRM-09 — `Sedang terjadi di sekitarmu`: ≥ 3 pertanyaan kategori yang sama
+ * dalam radius 5 km, 7 hari terakhir (`nearby_outbreak_signals`). Titik asal
+ * adalah titik pencarian pengguna yang sudah ter-snap.
+ */
+export async function listOutbreakSignals(origin: {
+  lat: number;
+  lng: number;
+}): Promise<OutbreakSignal[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("nearby_outbreak_signals", {
+    p_lat: origin.lat,
+    p_lng: origin.lng,
+  });
+  if (error || !data) {
+    if (error) logger.warn("forum.outbreakSignals gagal", { code: error.code });
+    return [];
+  }
+  type SignalRow =
+    Database["public"]["Functions"]["nearby_outbreak_signals"]["Returns"][number];
+  return (data as SignalRow[]).slice(0, 3).map((row) => ({
+    categoryName: row.category_name,
+    postCount: Number(row.post_count),
+    latestPostId: row.latest_post_id,
+    latestTitle: row.latest_title,
+  }));
+}
+
+/**
+ * Forum Assistant diekspor ulang di sini karena `server/queries` satu-satunya
+ * pintu server fitur yang boleh diimpor `app/` (ESLint, SPEC.md §6.3). Hanya
+ * `app/api/cron/forum-assistant` yang memanggilnya.
+ */
+export {
+  answerForumPost,
+  listForumAssistantCandidates,
+  type AssistantOutcome,
+} from "./assistant";

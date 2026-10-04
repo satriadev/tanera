@@ -13,12 +13,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
 import { TrustScore } from "@/components/shared/TrustScore";
+import { AiNotice } from "@/components/shared/AiNotice";
 import { RelativeTime } from "@/components/shared/RelativeTime";
 import { cn } from "@/lib/utils";
 import { ReportButton } from "@/features/moderation";
 import type { ForumComment } from "../types";
 import {
-  toggleCommentVoteAction,
+  toggleVoteAction,
   addForumCommentAction,
   acceptForumAnswerAction,
 } from "../server/actions";
@@ -176,11 +177,15 @@ function CommentItem({
   const [showReplyBox, setShowReplyBox] = React.useState(false);
 
   const isAuthor = currentUserId === authorId;
+  // FRM-06: hanya komentar warga (bukan AI, bukan milik penulis sendiri),
+  // tingkat pertama. Tidak dapat dibatalkan — poin sudah diberikan.
   const isAcceptable =
     isAuthor &&
     !comment.isAiGenerated &&
+    comment.author.id !== currentUserId &&
     !isReply &&
-    (postState === "open" || postState === "answered_by_community" || isAccepted);
+    !isAccepted &&
+    postState !== "closed";
 
   const handleVote = () => {
     const prev = upvoted;
@@ -189,7 +194,11 @@ function CommentItem({
     setUpvoteCount(prev ? Math.max(0, prevCount - 1) : prevCount + 1);
 
     startVoteTransition(async () => {
-      const res = await toggleCommentVoteAction(comment.id, postId);
+      const res = await toggleVoteAction({
+        targetType: "comment",
+        targetId: comment.id,
+        postId,
+      });
       if (!res.ok) {
         setUpvoted(prev);
         setUpvoteCount(prevCount);
@@ -198,16 +207,10 @@ function CommentItem({
   };
 
   const handleAccept = () => {
-    const prev = isAccepted;
-    setIsAccepted(!prev);
-
+    setIsAccepted(true);
     startAcceptTransition(async () => {
-      const res = await acceptForumAnswerAction(postId, comment.id);
-      if (!res.ok) {
-        setIsAccepted(prev);
-      } else {
-        setIsAccepted(res.data.accepted);
-      }
+      const res = await acceptForumAnswerAction({ postId, commentId: comment.id });
+      if (!res.ok) setIsAccepted(false);
     });
   };
 
@@ -272,10 +275,16 @@ function CommentItem({
           )}
         </div>
 
-        {/* Isi komentar */}
-        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground">
-          {comment.body}
-        </p>
+        {/* Isi komentar — jawaban AI wajib dibungkus AiNotice (FRM-05). */}
+        {comment.isAiGenerated ? (
+          <AiNotice feature="forumAssistant" className="mt-3">
+            <p className="whitespace-pre-line">{comment.body}</p>
+          </AiNotice>
+        ) : (
+          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-foreground">
+            {comment.body}
+          </p>
+        )}
 
         {/* Footer aksi */}
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
@@ -335,7 +344,7 @@ function CommentItem({
               )}
             >
               <CheckCircle2 className="size-3.5" aria-hidden="true" />
-              {isAccepted ? "Batalkan Pilihan" : "Tandai Jawaban"}
+              Tandai Jawaban
             </button>
           )}
         </div>

@@ -11,6 +11,7 @@ export * from "./components/EmptyForumState";
 export * from "./components/CreatePostForm";
 export * from "./components/PostDetailHeader";
 export * from "./components/CommentSection";
+export * from "./components/OutbreakSignals";
 export {
   listForumPosts,
   getWeeklyHits,
@@ -19,8 +20,7 @@ export {
   getForumComments,
 } from "./server/queries";
 export {
-  togglePostVoteAction,
-  toggleCommentVoteAction,
+  toggleVoteAction,
   createForumPostAction,
   addForumCommentAction,
   acceptForumAnswerAction,

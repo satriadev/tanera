@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 
 import type { ForumPostSummary } from "../types";
-import { togglePostVoteAction } from "../server/actions";
+import { toggleVoteAction } from "../server/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { TrustScore } from "@/components/shared/TrustScore";
 import { RelativeTime } from "@/components/shared/RelativeTime";
@@ -52,7 +52,11 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
     setUpvoteCount(newCount);
 
     startTransition(async () => {
-      const res = await togglePostVoteAction(post.id);
+      const res = await toggleVoteAction({
+        targetType: "post",
+        targetId: post.id,
+        postId: post.id,
+      });
       if (!res.ok) {
         // Rollback jika gagal
         setUpvoted(previousUpvoted);

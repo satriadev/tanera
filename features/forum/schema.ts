@@ -47,3 +47,15 @@ export const createForumCommentSchema = z.object({
 });
 
 export type CreateForumCommentInput = z.infer<typeof createForumCommentSchema>;
+
+export const toggleVoteSchema = z.object({
+  targetType: z.enum(["post", "comment"]),
+  targetId: z.uuid(),
+  /** Untuk invalidasi halaman detail. */
+  postId: z.uuid(),
+});
+
+export const acceptAnswerSchema = z.object({
+  postId: z.uuid(),
+  commentId: z.uuid(),
+});

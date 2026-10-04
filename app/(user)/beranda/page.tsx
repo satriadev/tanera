@@ -6,7 +6,8 @@ import { PageHeader, Section } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { TrustScore } from "@/components/shared/TrustScore";
 import { Button } from "@/components/ui/Button";
-import { WeeklyHitsList, getWeeklyHits } from "@/features/forum";
+import { OutbreakSignals, WeeklyHitsList, getWeeklyHits } from "@/features/forum";
+import { listOutbreakSignals } from "@/features/forum/server/queries";
 import {
   MarketplaceCard,
   getNearbyListings,
@@ -25,9 +26,9 @@ export const metadata: Metadata = {
  * atas bila ada) · panen terdekat (gulir horizontal) · Weekly Hits ·
  * ringkasan reputasi.
  *
+ * "Sedang terjadi di sekitarmu" (FRM-09) tampil hanya bila ada sinyal.
  * Belum ditampilkan karena datanya belum ada, bukan diganti angka contoh:
- * cuaca singkat (integrasi BMKG/Open-Meteo untuk lokasi pengguna belum
- * dibuat) dan "sedang terjadi di sekitarmu" (`nearby_outbreak_signals`).
+ * cuaca singkat untuk lokasi pengguna.
  */
 export default async function HomePage() {
   const user = await requireOnboardedPage();
@@ -38,6 +39,7 @@ export default async function HomePage() {
     getWeeklyHits(3),
   ]);
   const actionItems = actions.items.slice(0, 3);
+  const signals = nearby.origin ? await listOutbreakSignals(nearby.origin) : [];
 
   return (
     <div className="space-y-8 lg:space-y-10">
@@ -59,6 +61,22 @@ export default async function HomePage() {
           }
         >
           <TransactionList items={actionItems} />
+        </Section>
+      ) : null}
+
+      {signals.length > 0 ? (
+        <Section
+          title="Sedang Terjadi di Sekitar Anda"
+          action={
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/forum">
+                Buka forum
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+          }
+        >
+          <OutbreakSignals signals={signals} />
         </Section>
       ) : null}
 

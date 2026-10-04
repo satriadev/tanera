@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import type { ForumPost } from "../types";
 import { ReportButton } from "@/features/moderation";
 
-import { togglePostVoteAction } from "../server/actions";
+import { toggleVoteAction } from "../server/actions";
 
 interface PostDetailHeaderProps {
   post: ForumPost;
@@ -49,7 +49,11 @@ export function PostDetailHeader({ post }: PostDetailHeaderProps) {
     setUpvoteCount(prev ? Math.max(0, prevCount - 1) : prevCount + 1);
 
     startTransition(async () => {
-      const res = await togglePostVoteAction(post.id);
+      const res = await toggleVoteAction({
+        targetType: "post",
+        targetId: post.id,
+        postId: post.id,
+      });
       if (!res.ok) {
         setUpvoted(prev);
         setUpvoteCount(prevCount);
