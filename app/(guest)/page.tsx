@@ -24,10 +24,11 @@ import {
 import { listCoverageAreas, listLatestPublicListings } from "@/features/marketplace";
 import { siteConfig } from "@/lib/config/site";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 export const metadata: Metadata = {
   title: {
-    absolute: `${siteConfig.name} — ${heroTitlePlain}`,
+    absolute: `${siteConfig.name} - ${heroTitlePlain}`,
   },
   description: siteConfig.description,
 };
@@ -131,12 +132,14 @@ function FeatureBand({
             </ul>
           </div>
 
-          {/* Gambar */}
-          <ImageSlot
-            image={feature.image}
-            ratio="4/3"
-            className={cn(flipped && "lg:order-1")}
-          />
+          <Image 
+              src={feature.image} 
+              alt="Fitur"
+              width={1200}
+              height={800}
+              priority={true} 
+              sizes="(min-width: 1024px) 55vw, 100vw"
+            />
         </div>
       </div>
     </section>
@@ -187,10 +190,12 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            <ImageSlot
-              image={hero.image}
-              ratio="3/2"
-              priority
+            <Image 
+              src={hero.image} 
+              alt="Hero Image"
+              width={1200}  // Contoh resolusi rasio 3
+              height={800}  // Contoh resolusi rasio 2
+              priority={true} 
               sizes="(min-width: 1024px) 55vw, 100vw"
             />
           </div>
@@ -237,11 +242,14 @@ export default async function LandingPage() {
             ))}
           </ol>
 
-          <ImageSlot
-            image={howItWorksImage}
-            ratio="4/3"
-            className="lg:sticky lg:top-24"
-          />
+          <Image 
+              src={"/assets/images/step.webp"} 
+              alt="Cara Kerja"
+              width={1200}
+              height={800}
+              priority={true} 
+              sizes="(min-width: 1024px) 55vw, 100vw"
+            />
         </div>
       </Section>
 
@@ -402,7 +410,14 @@ export default async function LandingPage() {
       {/* ───────────────────────── Tentang ───────────────────────── */}
       <Section id="tentang">
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <ImageSlot image={about.image} ratio="4/3" />
+          <Image 
+              src={"/assets/images/about.webp"} 
+              alt="About"
+              width={1200}
+              height={800}
+              priority={true} 
+              sizes="(min-width: 1024px) 55vw, 100vw"
+            />
 
           <div className="space-y-6">
             <div className="space-y-3">

@@ -21,6 +21,15 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   applicationName: siteConfig.name,
+  // Logo resmi di public/assets — satu sumber untuk tab peramban dan ikon
+  // layar utama. app/favicon.ico bawaan create-next-app sudah dihapus.
+  icons: {
+    icon: [
+      { url: "/assets/logo.ico", sizes: "any" },
+      { url: "/assets/logo.png", type: "image/png", sizes: "160x160" },
+    ],
+    apple: { url: "/assets/logo.png", sizes: "160x160" },
+  },
   openGraph: {
     type: "website",
     locale: "id_ID",

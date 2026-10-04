@@ -37,7 +37,7 @@ export function GuestHeader({ isSignedIn }: { isSignedIn: boolean }) {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-sticky border-b border-border bg-surface">
+    <header className="sticky top-0 z-[9999] border-b border-border bg-surface">
       <div className="mx-auto flex h-topbar max-w-6xl items-center gap-6 px-4 md:px-6">
         <Link
           href="/"

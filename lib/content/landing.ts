@@ -70,9 +70,7 @@ export const hero = {
   badge: "Ekosistem pangan hiperlokal",
   title: heroTitle,
   lead: "Jual surplus panen Anda, atau tukar langsung dengan kebutuhan lain. Dengan pengaman transaksi dan pendampingan AI.",
-  image: noImage(
-    "Foto utama: warga memanen cabai di pot pekarangan, diambil dari dekat, cahaya pagi.",
-  ),
+  image: "/assets/images/hero.webp",
 } as const;
 
 /**
@@ -179,7 +177,7 @@ export type FeatureItem = {
   body: string;
   /** Maksimum tiga poin. Lebih dari itu bagian ini jadi padat lagi. */
   points: readonly string[];
-  image: ImageSlotData;
+  image: string;
 };
 
 export const features: readonly FeatureItem[] = [
@@ -194,7 +192,7 @@ export const features: readonly FeatureItem[] = [
       "Tiga hari untuk memeriksa sebelum dana diteruskan",
       "Riwayat setiap pergerakan dana bisa ditelusuri",
     ],
-    image: noImage("Layar ringkasan pembayaran dengan status dana ditahan."),
+    image: "/assets/images/fitur_1.webp",
   },
   {
     id: "barter",
@@ -207,7 +205,7 @@ export const features: readonly FeatureItem[] = [
       "Saran penyeimbang: ubah jumlah, tambah barang, atau uang kecil",
       "Putusan AI bersifat saran — keputusan tetap milik Anda berdua",
     ],
-    image: noImage("Panel penilaian barter: nilai dua sisi, selisih, dan saran."),
+    image: "/assets/images/fitur_2.webp",
   },
   {
     id: "dokter-tanaman",
@@ -220,7 +218,7 @@ export const features: readonly FeatureItem[] = [
       "Kalau AI kurang yakin, ia bilang kurang yakin",
       "Hasilnya bisa dikirim ke forum sekali tekan",
     ],
-    image: noImage("Hasil diagnosis: foto daun, nama kondisi, dan tiga langkah."),
+    image: "/assets/images/fitur_3.webp",
   },
   {
     id: "cuaca",
@@ -233,7 +231,7 @@ export const features: readonly FeatureItem[] = [
       "Sumber dan waktu data cuaca selalu dicantumkan",
       "Tanpa data cuaca, saran tetap muncul dan ditandai apa adanya",
     ],
-    image: noImage("Kartu saran logistik dengan ringkasan cuaca rute."),
+    image: "/assets/images/fitur_4.webp",
   },
   {
     id: "komunitas",
@@ -246,7 +244,7 @@ export const features: readonly FeatureItem[] = [
       "Jawaban AI ditandai jelas, dan warga tetap bisa mengoreksi",
       "Weekly Hits menunjukkan hama yang sedang ramai di sekitar",
     ],
-    image: noImage("Utas forum dengan jawaban warga dan satu jawaban bertanda AI."),
+    image: "/assets/images/fitur_5.webp",
   },
   {
     id: "reputasi",
@@ -259,7 +257,7 @@ export const features: readonly FeatureItem[] = [
       "Setiap perubahan skor punya catatan yang bisa ditelusuri",
       "Lencana diberikan otomatis saat ambangnya terpenuhi",
     ],
-    image: noImage("Profil warga: Trust Score, rincian tiga komponen, dan lencana."),
+    image: "/assets/images/fitur_6.webp",
   },
 ] as const;
 
@@ -294,7 +292,7 @@ export const about = {
   heading: "Kenapa Tanera dibuat",
   lead: "Di banyak gang kota, pangan sebenarnya sudah tumbuh. Yang tidak ada adalah cara memindahkannya ke tetangga yang membutuhkannya.",
   body: "Tanera tidak mencoba menjadi pasar besar. Ia membuat satu hal kecil berjalan rapi: dua tetangga yang belum saling kenal bisa bertransaksi tanpa percaya buta.",
-  image: noImage("Suasana gang dengan deretan pot dan polybag di depan rumah warga."),
+  image: "/assets/images/about.webp",
   principles: [
     {
       title: "Setiap pengguna setara",
