@@ -4,9 +4,15 @@ import { notFound } from "next/navigation";
 
 import { REVIEW_WINDOW_DAYS } from "@/lib/config/constants";
 import { viewerDb } from "@/lib/mock/viewer";
+import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-import type { PublicProfile, ReviewPageData, ReviewView } from "../types";
+import type {
+  PublicProfile,
+  ReviewPageData,
+  ReviewView,
+  TrustScoreEventView,
+} from "../types";
 import { mapProfileToDomain } from "./mappers";
 
 /**
@@ -113,7 +119,9 @@ export async function getPublicProfileByUsername(
       .select(
         "id, username, full_name, avatar_url, bio, area_label, role, created_at, trust_score, completed_transactions, completed_barters, honesty_score, quality_score, education_score",
       )
-      .ilike("username", normalizedUsername)
+      // `eq`, bukan `ilike`: di `ilike` karakter `_` adalah wildcard, sehingga
+      // /profil/a_b bisa cocok dengan profil "axb". Username selalu huruf kecil.
+      .eq("username", normalizedUsername)
       .maybeSingle();
 
     if (profileError || !profile) {
@@ -145,4 +153,36 @@ export async function getPublicProfileByUsername(
   } catch {
     return null;
   }
+}
+
+/* --- Riwayat Trust Score (AUTH-07) ---------------------------------------- */
+
+/**
+ * Riwayat peristiwa skor milik pengguna yang sedang masuk. RLS
+ * `trust_score_events_select_own` membatasi baris ke pemiliknya; filter
+ * `user_id` tetap dipasang agar niatnya terbaca. Bukan pemilik → null.
+ */
+export async function listOwnTrustScoreEvents(
+  profileId: string,
+): Promise<TrustScoreEventView[] | null> {
+  const user = await getCurrentUser();
+  if (!user || user.id !== profileId) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("trust_score_events")
+    .select("id, source, component, delta, reason, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) return [];
+
+  return data.map((row) => ({
+    id: row.id,
+    source: row.source,
+    component: row.component,
+    delta: Number(row.delta),
+    reason: row.reason,
+    createdAt: row.created_at,
+  }));
 }

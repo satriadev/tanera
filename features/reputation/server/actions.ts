@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireOnboardedUser } from "@/lib/auth/guards";
 import { REVIEW_WINDOW_DAYS } from "@/lib/config/constants";
 import { newId, nowIso } from "@/lib/mock/db";
 import { dbFor } from "@/lib/mock/viewer";
@@ -17,7 +17,7 @@ import { createReviewSchema } from "../schema";
  * diubah atau dihapus.
  */
 export async function createReview(input: unknown): Promise<ActionResult> {
-  const user = await requireVerifiedUser(); // 1
+  const user = await requireOnboardedUser(); // 1
 
   const parsed = createReviewSchema.safeParse(input); // 2
   if (!parsed.success) {

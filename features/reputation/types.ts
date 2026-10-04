@@ -1,3 +1,4 @@
+import type { Database } from "@/types/database";
 import type { AppRole, BadgeCode } from "@/types/domain";
 
 /* --- Ulasan transaksi (BR-11) ------------------------------------------ */
@@ -72,4 +73,16 @@ export type PublicProfile = {
   };
   badges: BadgeDetail[];
   reviews: PublicReview[];
+};
+
+/* --- Riwayat skor (AUTH-07) ----------------------------------------------- */
+
+export type TrustScoreEventView = {
+  id: number;
+  source: Database["public"]["Enums"]["trust_event_source"];
+  component: Database["public"]["Enums"]["trust_component"];
+  /** Perubahan poin pada komponennya; 0 untuk peristiwa yang dihitung ulang dari rata-rata. */
+  delta: number;
+  reason: string;
+  createdAt: string;
 };

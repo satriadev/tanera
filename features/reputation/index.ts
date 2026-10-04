@@ -14,11 +14,13 @@ export { TrustScoreCard } from "./components/TrustScoreCard";
 export { BadgeGrid } from "./components/BadgeGrid";
 export { ReviewsList } from "./components/ReviewsList";
 export { PublicProfileSkeleton } from "./components/PublicProfileSkeleton";
+export { TrustScoreHistory } from "./components/TrustScoreHistory";
 
 export {
   getPublicProfileByUsername,
   getReviewPage,
   getTransactionReview,
+  listOwnTrustScoreEvents,
 } from "./server/queries";
 export { createReview } from "./server/actions";
 
@@ -28,4 +30,5 @@ export type {
   PublicReview,
   ReviewPageData,
   ReviewView,
+  TrustScoreEventView,
 } from "./types";

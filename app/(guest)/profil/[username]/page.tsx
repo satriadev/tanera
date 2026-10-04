@@ -6,7 +6,9 @@ import {
   PublicProfileHeader,
   ReviewsList,
   TrustScoreCard,
+  TrustScoreHistory,
   getPublicProfileByUsername,
+  listOwnTrustScoreEvents,
 } from "@/features/reputation";
 import { siteConfig } from "@/lib/config/site";
 
@@ -54,6 +56,8 @@ export default async function PublicProfilePage({ params }: Props) {
   if (!profile) {
     notFound();
   }
+  // AUTH-07: null bila yang membuka bukan pemilik profil.
+  const ownEvents = await listOwnTrustScoreEvents(profile.id);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-6 md:py-12">
@@ -75,8 +79,11 @@ export default async function PublicProfilePage({ params }: Props) {
             <BadgeGrid badges={profile.badges} />
           </div>
 
-          {/* Kolom kanan — Ulasan */}
-          <ReviewsList reviews={profile.reviews} />
+          {/* Kolom kanan — Riwayat skor (hanya pemilik) + Ulasan */}
+          <div className="space-y-6">
+            {ownEvents ? <TrustScoreHistory events={ownEvents} /> : null}
+            <ReviewsList reviews={profile.reviews} />
+          </div>
         </div>
       </div>
     </div>
