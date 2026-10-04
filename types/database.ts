@@ -567,26 +567,35 @@ export type Database = {
       }
       delivery_events: {
         Row: {
+          accuracy_m: number | null
           actor_id: string | null
+          approx_point: unknown
           created_at: string
           delivery_id: string
           id: number
+          kind: string
           note: string | null
           status: Database["public"]["Enums"]["delivery_status"]
         }
         Insert: {
+          accuracy_m?: number | null
           actor_id?: string | null
+          approx_point?: unknown
           created_at?: string
           delivery_id: string
           id?: number
+          kind?: string
           note?: string | null
           status: Database["public"]["Enums"]["delivery_status"]
         }
         Update: {
+          accuracy_m?: number | null
           actor_id?: string | null
+          approx_point?: unknown
           created_at?: string
           delivery_id?: string
           id?: number
+          kind?: string
           note?: string | null
           status?: Database["public"]["Enums"]["delivery_status"]
         }
@@ -1850,7 +1859,10 @@ export type Database = {
       }
       advance_delivery: {
         Args: {
+          p_accuracy_m?: number
           p_delivery_id: string
+          p_lat?: number
+          p_lng?: number
           p_note?: string
           p_to_status: Database["public"]["Enums"]["delivery_status"]
         }
@@ -1909,6 +1921,10 @@ export type Database = {
           point: unknown
         }[]
       }
+      delivery_point_from_input: {
+        Args: { p_lat: number; p_lng: number }
+        Returns: unknown
+      }
       escrow_balance: {
         Args: { p_transaction_id: string }
         Returns: {
@@ -1960,6 +1976,7 @@ export type Database = {
         Args: { p_agreement_id: string; p_user_id?: string }
         Returns: boolean
       }
+      is_email_verified: { Args: never; Returns: boolean }
       is_thread_party: {
         Args: { p_thread_id: string; p_user_id?: string }
         Returns: boolean
@@ -1969,6 +1986,14 @@ export type Database = {
         Returns: boolean
       }
       location_encryption_key: { Args: never; Returns: string }
+      my_search_origin: {
+        Args: never
+        Returns: {
+          lat: number
+          lng: number
+          radius_m: number
+        }[]
+      }
       nearby_listings: {
         Args: {
           p_category_id?: string
@@ -1984,6 +2009,8 @@ export type Database = {
           p_trade_mode?: Database["public"]["Enums"]["trade_mode"]
         }
         Returns: {
+          approx_lat: number
+          approx_lng: number
           area_label: string
           category_id: string
           category_name: string
@@ -1999,6 +2026,7 @@ export type Database = {
           supplier_trust_score: number
           supplier_username: string
           title: string
+          total_count: number
           trade_mode: Database["public"]["Enums"]["trade_mode"]
           unit: Database["public"]["Enums"]["listing_unit"]
         }[]
@@ -2019,6 +2047,16 @@ export type Database = {
         }[]
       }
       recompute_trust_score: { Args: { p_user_id: string }; Returns: undefined }
+      record_delivery_location: {
+        Args: {
+          p_accuracy_m?: number
+          p_delivery_id: string
+          p_lat: number
+          p_lng: number
+          p_note?: string
+        }
+        Returns: number
+      }
       refresh_forum_weekly_hits: { Args: never; Returns: undefined }
       release_escrow: {
         Args: { p_actor_id: string; p_reason: string; p_transaction_id: string }
@@ -2047,6 +2085,10 @@ export type Database = {
         Returns: unknown
       }
       storage_owns_path: { Args: { p_name: string }; Returns: boolean }
+      sync_listing_inventory: {
+        Args: { p_listing_id: string }
+        Returns: undefined
+      }
       toggle_vote: {
         Args: {
           p_target_id: string

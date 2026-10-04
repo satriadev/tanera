@@ -9,18 +9,14 @@ import { z } from "zod";
 import { requireOnboardedUser } from "@/lib/auth/guards";
 import { assessBarter, lineValue } from "@/lib/barter";
 import { serverEnv } from "@/lib/config/env";
-import type { MockDb } from "@/lib/mock/db";
-import {
-  createAgreement,
-  insertMessage,
-  postSystemMessage,
-  reviseAgreement,
-  signAgreement as mockSign,
-} from "@/lib/mock/rpc";
-import { dbFor } from "@/lib/mock/viewer";
 import { serviceFee } from "@/lib/money";
+import { createClient } from "@/lib/supabase/server";
+import { loadTradeData, type TradeData } from "@/lib/trade/data";
+import { rpcErrorCode } from "@/lib/trade/helpers";
 import { err, ok, type ActionResult } from "@/lib/result";
 import type { Json, Tables } from "@/types/database";
+
+import { offerValuePerUnit } from "./queries";
 
 import {
   agreementFormSchema,
@@ -51,7 +47,8 @@ type BuiltTerms = {
 };
 
 function buildTerms(
-  db: MockDb,
+  db: TradeData,
+  stock: Map<string, number>,
   tx: Tables<"transactions">,
   input: AgreementFormInput,
 ): ActionResult<BuiltTerms> {
@@ -100,8 +97,12 @@ function buildTerms(
     const item = items.find((i) => i.id === chosen.key);
     if (!item) return err("VALIDATION_FAILED");
     // BR-04 — BE: ditegakkan trigger `barter_offer_items_check_stock`.
-    const stock = db.inventory_items.find((i) => i.id === item.inventory_item_id);
-    if (stock && chosen.quantity > stock.quantity) return err("INVENTORY_INSUFFICIENT");
+    // BR-04 — stok penawar; juga ditegakkan trigger `barter_offer_items_check_stock`.
+    const available = item.inventory_item_id
+      ? stock.get(item.inventory_item_id)
+      : undefined;
+    if (available !== undefined && chosen.quantity > available)
+      return err("INVENTORY_INSUFFICIENT");
     buyerSide.push({
       name: item.item_name_snapshot,
       quantity: chosen.quantity,
@@ -114,8 +115,7 @@ function buildTerms(
   }
   if (buyerSide.length === 0) return err("BARTER_EMPTY_OFFER");
 
-  const supplierValuePerUnit =
-    listing.barter_reference_value ?? listing.price_per_unit ?? 0;
+  const supplierValuePerUnit = offerValuePerUnit(offer);
   const supplierSide = [
     {
       name: listing.title,
@@ -145,7 +145,6 @@ function buildTerms(
       ],
     });
   }
-  if (offer && barter.warningAcknowledged) offer.warning_acknowledged = true;
 
   const terms: BarterTerms = {
     supplierSide,
@@ -180,7 +179,7 @@ export async function saveAgreement(
   }
   const data = parsed.data;
 
-  const db = dbFor(user);
+  const { db } = await loadTradeData({ transactionIds: [data.transactionId] });
   const tx = db.transactions.find((t) => t.id === data.transactionId);
   if (!tx) return err("NOT_FOUND");
 
@@ -194,46 +193,59 @@ export async function saveAgreement(
     : canCreateAgreement(user.id, tx); // 3
   if (denied) return err(denied);
 
-  const built = buildTerms(db, tx, data);
-  if (!built.ok) return built;
-
-  const payload = {
-    terms: built.data.terms,
-    deliveryMethod: data.deliveryMethod,
-    scheduledAt: toScheduledIso(data.scheduledDate, data.scheduledTime),
-    note: data.note.length > 0 ? data.note : null,
-    totals: built.data.totals,
-  };
-
-  // 4 — BE: tanpa versi dasar → insert `agreements`;
-  //     dengan versi dasar → supabase.rpc("revise_agreement", { p_agreement_id, p_terms,
-  //       p_delivery_method, p_scheduled_at, p_note }).
-  //     Pesan kartu kesepakatan di obrolan: insert `chat_messages` kind = 'agreement'.
-  const result = base
-    ? reviseAgreement(db, user.id, { agreementId: base.id, ...payload })
-    : createAgreement(db, user.id, { transactionId: tx.id, ...payload });
-  if (result.error) return err(result.error);
-
-  const thread = db.chat_threads.find((t) => t.transaction_id === tx.id);
-  if (thread) {
-    if (base) {
-      postSystemMessage(
-        db,
-        tx.id,
-        `${user.fullName ?? "Mitra"} mengubah kesepakatan menjadi versi ${result.data.version}. Persetujuan versi sebelumnya dibatalkan.`,
-      );
+  const supabase = await createClient();
+  const stock = new Map<string, number>();
+  if (tx.type === "barter" && tx.buyer_id === user.id) {
+    const ids = db.barter_offer_items
+      .map((i) => i.inventory_item_id)
+      .filter((id): id is string => Boolean(id));
+    if (ids.length > 0) {
+      const { data: rows } = await supabase
+        .from("inventory_items")
+        .select("id, quantity")
+        .in("id", ids)
+        .eq("owner_id", user.id);
+      for (const row of rows ?? []) stock.set(row.id, row.quantity);
     }
-    insertMessage(db, {
-      threadId: thread.id,
-      senderId: user.id,
-      kind: "agreement",
-      agreementId: result.data.agreementId,
-    });
   }
 
+  const built = buildTerms(db, stock, tx, data);
+  if (!built.ok) return built;
+  const totals = built.data.totals;
+  const terms = built.data.terms as { balancePayment?: { payerId: string } | null };
+
+  // 4 — satu fungsi untuk versi pertama dan revisi: total transaksi ikut
+  //     diperbarui, tanda tangan versi lama dihapus, kartu kesepakatan masuk
+  //     obrolan, dan mitra diberi tahu — atomik.
+  const { data: rows, error } = await supabase.rpc(
+    "propose_agreement" as never,
+    {
+      p_transaction_id: tx.id,
+      p_terms: built.data.terms,
+      p_delivery_method: data.deliveryMethod,
+      p_scheduled_at: toScheduledIso(data.scheduledDate, data.scheduledTime),
+      p_note: data.note,
+      p_quantity: totals.quantity,
+      p_unit_price: totals.unitPrice,
+      p_total_amount: totals.totalAmount,
+      p_service_fee: totals.serviceFee,
+      p_balance_payer_id: terms.balancePayment?.payerId ?? null,
+    } as never,
+  );
+  const result = (rows as { agreement_id: string; version: number }[] | null)?.[0];
+  if (error || !result) {
+    return err(
+      rpcErrorCode("agreement.save", error, {
+        "23001": "AGREEMENT_ALREADY_LOCKED",
+        "23514": "LISTING_INSUFFICIENT_QUANTITY",
+      }),
+    );
+  }
+
+  const thread = db.chat_threads.find((t) => t.transaction_id === tx.id);
   revalidatePath(`/transaksi/${tx.id}`, "layout"); // 5
   if (thread) revalidatePath(`/obrolan/${thread.id}`);
-  return ok({ transactionId: tx.id, version: result.data.version });
+  return ok({ transactionId: tx.id, version: result.version });
 }
 
 /**
@@ -250,7 +262,14 @@ export async function signAgreement(
     return err("VALIDATION_FAILED", z.flattenError(parsed.error).fieldErrors);
   }
 
-  const db = dbFor(user);
+  const supabase = await createClient();
+  const { data: agreementRow } = await supabase
+    .from("agreements")
+    .select("transaction_id")
+    .eq("id", parsed.data.agreementId)
+    .maybeSingle();
+  if (!agreementRow) return err("NOT_FOUND");
+  const { db } = await loadTradeData({ transactionIds: [agreementRow.transaction_id] });
   const agreement = db.agreements.find((a) => a.id === parsed.data.agreementId);
   if (!agreement) return err("NOT_FOUND");
   const tx = db.transactions.find((t) => t.id === agreement.transaction_id);
@@ -268,13 +287,23 @@ export async function signAgreement(
     .digest("hex")
     .slice(0, 32);
 
-  // 4 — BE: supabase.rpc("sign_agreement", { p_agreement_id, p_ip_hash })
-  const result = mockSign(db, user.id, agreement.id, ipHash);
-  if (result.error) return err(result.error);
+  // 4 — BR-01 ditegakkan `sign_agreement`: terkunci hanya dengan dua tanda tangan.
+  const { data: state, error } = await supabase.rpc("sign_agreement", {
+    p_agreement_id: agreement.id,
+    p_ip_hash: ipHash,
+  });
+  if (error) {
+    return err(
+      rpcErrorCode("agreement.sign", error, {
+        "23505": "AGREEMENT_ALREADY_SIGNED",
+        "23001": "AGREEMENT_SUPERSEDED",
+      }),
+    );
+  }
 
   revalidatePath(`/transaksi/${tx.id}`, "layout"); // 5
   revalidatePath("/transaksi");
   const thread = db.chat_threads.find((t) => t.transaction_id === tx.id);
   if (thread) revalidatePath(`/obrolan/${thread.id}`);
-  return ok({ locked: result.data.state === "locked", transactionId: tx.id });
+  return ok({ locked: state === "locked", transactionId: tx.id });
 }

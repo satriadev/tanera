@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireOnboardedUser } from "@/lib/auth/guards";
-import { newId, nowIso } from "@/lib/mock/db";
-import { insertMessage } from "@/lib/mock/rpc";
-import { dbFor } from "@/lib/mock/viewer";
+import { logger } from "@/lib/logger";
 import { err, ok, type ActionResult } from "@/lib/result";
+import { createClient } from "@/lib/supabase/server";
+import { loadTradeData } from "@/lib/trade/data";
+import { rpcErrorCode } from "@/lib/trade/helpers";
 
 import {
   fetchMessagesSchema,
@@ -16,21 +17,44 @@ import {
   threadIdSchema,
 } from "../schema";
 import type { ChatMessage } from "../types";
+import { CHAT_IMAGES_BUCKET, signChatImages } from "./images";
 import { toChatMessage } from "./mappers";
 
 /**
  * Server Action obrolan — DEAL-01, DEAL-02.
  *
- * `fetchMessagesSince` adalah jalur polling 10 detik (SPEC.md §9.10) dan
- * pembacaan susulan setelah Realtime memberi tahu ada pesan baru. Ia hanya
- * membaca, tetapi tetap memeriksa keanggotaan ruang seperti aksi lain.
+ * Pesan teks/gambar di-insert langsung ke `chat_messages`: kebijakan
+ * `chat_messages_insert_party` memastikan pengirim adalah diri sendiri, pihak
+ * ruang, dan bukan pesan sistem. Ruang obrolan dibuat dan ditandai dibaca
+ * lewat RPC (`open_thread`, `mark_thread_read`).
  */
 
-function isThreadParty(
-  thread: { supplier_id: string; buyer_id: string },
+const MIME_EXTENSION: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+/** Data URL yang sudah dikompresi klien → berkas di bucket privat. */
+async function uploadChatImage(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  threadId: string,
   userId: string,
-) {
-  return thread.supplier_id === userId || thread.buyer_id === userId;
+  dataUrl: string,
+): Promise<string | null> {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dataUrl);
+  if (!match?.[1] || !match[2]) return null;
+  const contentType = match[1];
+  const path = `${threadId}/${userId}/${crypto.randomUUID()}.${MIME_EXTENSION[contentType]}`;
+
+  const { error } = await supabase.storage
+    .from(CHAT_IMAGES_BUCKET)
+    .upload(path, Buffer.from(match[2], "base64"), { contentType, upsert: false });
+  if (error) {
+    logger.error("chat.uploadChatImage gagal", { message: error.message });
+    return null;
+  }
+  return path;
 }
 
 export async function sendMessage(input: unknown): Promise<ActionResult<ChatMessage>> {
@@ -41,27 +65,47 @@ export async function sendMessage(input: unknown): Promise<ActionResult<ChatMess
     return err("VALIDATION_FAILED", z.flattenError(parsed.error).fieldErrors);
   }
 
-  const db = dbFor(user);
-  const thread = db.chat_threads.find((t) => t.id === parsed.data.threadId);
-  if (!thread || !isThreadParty(thread, user.id)) return err("NOT_FOUND"); // 3
+  const supabase = await createClient();
+  const { data: thread } = await supabase
+    .from("chat_threads")
+    .select("id")
+    .eq("id", parsed.data.threadId)
+    .maybeSingle();
+  if (!thread) return err("NOT_FOUND"); // 3 — RLS: hanya pihak ruang yang melihatnya
 
-  // 4 — BE: unggah gambar ke Storage lebih dulu (path `<uid>/<uuid>.jpg`),
-  //     lalu insert `chat_messages` { thread_id, sender_id, kind, body,
-  //     attachment_path }. Trigger `chat_messages_touch_thread` memperbarui
-  //     `last_message_at`.
-  const row = insertMessage(db, {
-    threadId: thread.id,
-    senderId: user.id,
-    kind: parsed.data.image ? "image" : "text",
-    body: parsed.data.body.length > 0 ? parsed.data.body : null,
-    attachmentPath: parsed.data.image,
-  });
+  const attachmentPath = parsed.data.image
+    ? await uploadChatImage(supabase, thread.id, user.id, parsed.data.image)
+    : null;
+  if (parsed.data.image && !attachmentPath) return err("MESSAGE_SEND_FAILED");
+
+  const { data: row, error } = await supabase // 4
+    .from("chat_messages")
+    .insert({
+      thread_id: thread.id,
+      sender_id: user.id,
+      kind: attachmentPath ? "image" : "text",
+      body: parsed.data.body.length > 0 ? parsed.data.body : null,
+      attachment_path: attachmentPath,
+    })
+    .select(
+      "id, thread_id, sender_id, kind, body, attachment_path, agreement_id, created_at",
+    )
+    .single();
+  if (error || !row) {
+    logger.error("chat.sendMessage gagal", { code: error?.code });
+    return err("MESSAGE_SEND_FAILED");
+  }
 
   // 5 — daftar obrolan memuat pratinjau pesan terakhir.
   revalidatePath("/obrolan");
-  return ok(toChatMessage(db, row, user.id));
+  const { db } = await loadTradeData({ threadIds: [thread.id] });
+  return ok(toChatMessage(db, row, user.id, await signChatImages([row])));
 }
 
+/**
+ * Pesan setelah waktu tertentu — dipanggil hook obrolan setelah Realtime
+ * memberi tahu ada pesan baru, dan sebagai cadangan polling (SPEC.md §9.10).
+ */
 export async function fetchMessagesSince(
   input: unknown,
 ): Promise<
@@ -72,17 +116,24 @@ export async function fetchMessagesSince(
   const parsed = fetchMessagesSchema.safeParse(input);
   if (!parsed.success) return err("VALIDATION_FAILED");
 
-  const db = dbFor(user);
+  const { db } = await loadTradeData({ threadIds: [parsed.data.threadId] });
   const thread = db.chat_threads.find((t) => t.id === parsed.data.threadId);
-  if (!thread || !isThreadParty(thread, user.id)) return err("NOT_FOUND");
+  if (!thread) return err("NOT_FOUND");
 
-  const messages = db.chat_messages
-    .filter((m) => m.thread_id === thread.id && m.created_at > parsed.data.after)
-    .sort((a, b) => a.created_at.localeCompare(b.created_at))
-    .map((m) => toChatMessage(db, m, user.id));
+  const supabase = await createClient();
+  const { data: rows, error } = await supabase
+    .from("chat_messages")
+    .select(
+      "id, thread_id, sender_id, kind, body, attachment_path, agreement_id, created_at",
+    )
+    .eq("thread_id", thread.id)
+    .gt("created_at", parsed.data.after)
+    .order("created_at");
+  if (error) return err("UNKNOWN");
 
+  const imageUrls = await signChatImages(rows);
   return ok({
-    messages,
+    messages: rows.map((m) => toChatMessage(db, m, user.id, imageUrls)),
     counterpartLastReadAt:
       thread.supplier_id === user.id
         ? thread.buyer_last_read_at
@@ -91,60 +142,54 @@ export async function fetchMessagesSince(
 }
 
 export async function markThreadRead(input: unknown): Promise<ActionResult> {
-  const user = await requireOnboardedUser();
+  await requireOnboardedUser(); // 1
 
-  const parsed = threadIdSchema.safeParse(input);
+  const parsed = threadIdSchema.safeParse(input); // 2
   if (!parsed.success) return err("VALIDATION_FAILED");
 
-  const db = dbFor(user);
-  const thread = db.chat_threads.find((t) => t.id === parsed.data.threadId);
-  if (!thread || !isThreadParty(thread, user.id)) return err("NOT_FOUND");
+  // 3 + 4 — fungsi hanya memperbarui penanda milik pemanggil di ruangnya sendiri.
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(
+    "mark_thread_read" as never,
+    {
+      p_thread_id: parsed.data.threadId,
+    } as never,
+  );
+  if (error) return err(rpcErrorCode("chat.markThreadRead", error));
 
-  // BE: update chat_threads set supplier_last_read_at | buyer_last_read_at = now()
-  if (thread.supplier_id === user.id) thread.supplier_last_read_at = nowIso();
-  else thread.buyer_last_read_at = nowIso();
-
-  revalidatePath("/obrolan");
+  revalidatePath("/obrolan"); // 5
   return ok();
 }
 
 /**
- * `Tanya Supplier` di halaman listing — membuka (atau membuat) ruang obrolan
- * tanpa transaksi. Satu pasangan pengguna + satu listing = satu ruang.
+ * `Tanya Supplier` di halaman listing — membuka (atau memakai ulang) ruang
+ * obrolan tanpa transaksi. Satu pasangan pengguna + satu listing = satu ruang.
  */
 export async function openThread(
   input: unknown,
 ): Promise<ActionResult<{ threadId: string }>> {
-  const user = await requireOnboardedUser(); // 1
+  await requireOnboardedUser(); // 1
 
   const parsed = openThreadSchema.safeParse(input); // 2
   if (!parsed.success) return err("VALIDATION_FAILED");
 
-  const db = dbFor(user);
-  const listing = db.listings.find((l) => l.id === parsed.data.listingId);
-  if (!listing || listing.status !== "active") return err("LISTING_NOT_ACTIVE");
-  if (listing.supplier_id === user.id) return err("LISTING_OWN_ITEM"); // 3 — BR-03
-
-  const existing = db.chat_threads.find(
-    (t) => t.listing_id === listing.id && t.buyer_id === user.id,
+  // 3 + 4 — `open_thread` menolak listing tidak aktif dan milik sendiri (BR-03).
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(
+    "open_thread" as never,
+    {
+      p_listing_id: parsed.data.listingId,
+    } as never,
   );
-  if (existing) return ok({ threadId: existing.id });
-
-  // 4 — BE: insert chat_threads (unik listing_id + buyer_id; on conflict do nothing)
-  const thread = {
-    id: newId(),
-    listing_id: listing.id,
-    supplier_id: listing.supplier_id,
-    buyer_id: user.id,
-    transaction_id: null,
-    last_message_at: null,
-    supplier_last_read_at: null,
-    buyer_last_read_at: nowIso(),
-    created_at: nowIso(),
-    updated_at: nowIso(),
-  };
-  db.chat_threads.push(thread);
+  if (error || !data) {
+    return err(
+      rpcErrorCode("chat.openThread", error, {
+        P0002: "LISTING_NOT_ACTIVE",
+        "23514": "LISTING_OWN_ITEM",
+      }),
+    );
+  }
 
   revalidatePath("/obrolan"); // 5
-  return ok({ threadId: thread.id });
+  return ok({ threadId: data as unknown as string });
 }

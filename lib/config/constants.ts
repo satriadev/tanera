@@ -55,6 +55,12 @@ export const ESCROW_AUTO_RELEASE_HOURS = 72;
 /** Peringatan dikirim ke buyer sebelum pelepasan otomatis. */
 export const ESCROW_AUTO_RELEASE_WARNING_HOURS = 48;
 
+/** SPEC.md §9.10: pembayaran `pending` selama ini dicek ulang ke Midtrans. */
+export const PAYMENT_RECONCILE_MIN_AGE_MINUTES = 15;
+
+/** Tagihan `pending` yang tidak dikenal Midtrans setelah ini dianggap kedaluwarsa. */
+export const PAYMENT_UNKNOWN_EXPIRE_HOURS = 24;
+
 /** BR-11: masa pemberian ulasan setelah transaksi selesai. */
 export const REVIEW_WINDOW_DAYS = 30;
 

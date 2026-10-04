@@ -1,7 +1,7 @@
 /**
  * Kontrak publik fitur Reputasi.
  *
- *   ulasan transaksi (BR-11) — data tiruan `lib/mock`, mengikuti alur transaksi
+ *   ulasan transaksi (BR-11) — Supabase, mengikuti alur transaksi
  *   profil publik            — Supabase
  *
  * Hanya yang ada di sini yang boleh diimpor fitur lain.

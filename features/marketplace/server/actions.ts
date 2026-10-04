@@ -11,7 +11,6 @@ import { openThread } from "@/features/chat";
 import { startPurchase } from "@/features/transaction";
 
 import { getListingDetail } from "./queries";
-import { registerListingForTrade } from "./tradeBridge";
 
 const purchaseInputSchema = z.object({
   listingId: z.string().min(1, "ID listing tidak valid"),
@@ -59,8 +58,6 @@ export async function startPurchaseNegotiation(
     }
 
     // 4. Buat transaksi `negotiating` + ruang obrolan lewat modul transaksi.
-    //    Listing katalog disalin dulu ke data tiruan modul itu (lib/mock/bridge).
-    if (!(await registerListingForTrade(user, listingId))) return err("NOT_FOUND");
     const purchase = await startPurchase({ listingId, quantity });
     if (!purchase.ok) return err(purchase.code, purchase.fieldErrors);
     const { threadId } = purchase.data;
@@ -120,7 +117,6 @@ export async function startInquiry(
     }
 
     // Buka (atau pakai ulang) ruang obrolan untuk pasangan pembeli + listing.
-    if (!(await registerListingForTrade(user, listingId))) return err("NOT_FOUND");
     const thread = await openThread({ listingId });
     if (!thread.ok) return err(thread.code);
     const { threadId } = thread.data;

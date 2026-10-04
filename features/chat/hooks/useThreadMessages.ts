@@ -3,30 +3,26 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { createClient } from "@/lib/supabase/client";
+
 import { fetchMessagesSince, markThreadRead } from "../server/actions";
 import type { ChatMessage } from "../types";
 
 /**
  * Pesan satu ruang obrolan, diperbarui terus — DEAL-02.
  *
- * Jalur utama yang dituju adalah Supabase Realtime (`chat_messages` sudah
- * masuk publikasi Realtime di migrasi 001400). Selama data masih tiruan,
- * hook ini memakai jalur cadangan SPEC.md §9.10: polling 10 detik, dengan
- * indikator `Menyambung ulang…` bila gagal.
+ * Jalur utama: Supabase Realtime (`chat_messages` masuk publikasi Realtime di
+ * migrasi 001400; RLS tetap berlaku untuk langganan). Setiap pesan baru
+ * memicu `pull`. Muatan Realtime TIDAK dipakai langsung: ia baris mentah
+ * tanpa kartu kesepakatan dan URL gambar bertanda tangan.
  *
- * BE — pasang langganan di efek di bawah:
- *   const channel = createClient()
- *     .channel(`thread:${threadId}`)
- *     .on("postgres_changes",
- *         { event: "INSERT", schema: "public", table: "chat_messages",
- *           filter: `thread_id=eq.${threadId}` },
- *         () => void pull())
- *     .subscribe((status) => setOnline(status === "SUBSCRIBED"));
- * Muatan Realtime TIDAK dipakai langsung: ia baris mentah tanpa kartu
- * kesepakatan dan URL gambar bertanda tangan, jadi tetap ambil lewat `pull`.
+ * Cadangan SPEC.md §9.10: polling — 10 detik saat langganan putus, 30 detik
+ * saat tersambung (menangkap pesan yang terlewat), dengan indikator
+ * `Menyambung ulang…` bila server tidak terjangkau.
  */
 
-const POLL_INTERVAL_MS = 10_000;
+const POLL_INTERVAL_OFFLINE_MS = 10_000;
+const POLL_INTERVAL_ONLINE_MS = 30_000;
 
 export function useThreadMessages(
   threadId: string,
@@ -37,6 +33,7 @@ export function useThreadMessages(
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [counterpartReadAt, setCounterpartReadAt] = useState(initialCounterpartReadAt);
   const [online, setOnline] = useState(true);
+  const [subscribed, setSubscribed] = useState(false);
   const latestRef = useRef<string>(new Date(0).toISOString());
 
   // Data server yang lebih baru (mis. setelah router.refresh) menggantikan
@@ -91,12 +88,35 @@ export function useThreadMessages(
 
   useEffect(() => {
     void markThreadRead({ threadId });
-    const timer = window.setInterval(() => void pull(), POLL_INTERVAL_MS);
+    const timer = window.setInterval(
+      () => void pull(),
+      subscribed ? POLL_INTERVAL_ONLINE_MS : POLL_INTERVAL_OFFLINE_MS,
+    );
     const onFocus = () => void pull();
     window.addEventListener("focus", onFocus);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
+    };
+  }, [pull, subscribed, threadId]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`thread:${threadId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "chat_messages",
+          filter: `thread_id=eq.${threadId}`,
+        },
+        () => void pull(),
+      )
+      .subscribe((status) => setSubscribed(status === "SUBSCRIBED"));
+    return () => {
+      void supabase.removeChannel(channel);
     };
   }, [pull, threadId]);
 

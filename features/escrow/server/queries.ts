@@ -3,10 +3,9 @@ import "server-only";
 import { notFound } from "next/navigation";
 
 import { ESCROW_AUTO_RELEASE_HOURS } from "@/lib/config/constants";
-import type { MockDb } from "@/lib/mock/db";
-import { escrowBalance, payerOf } from "@/lib/mock/rpc";
-import { viewerDb } from "@/lib/mock/viewer";
 import { formatRupiah } from "@/lib/money";
+import { loadTradeData, type TradeData } from "@/lib/trade/data";
+import { escrowBalance, payerOf } from "@/lib/trade/helpers";
 import type { Tables } from "@/types/database";
 
 import type {
@@ -19,29 +18,24 @@ import type {
 /**
  * Kueri rekening bersama — DEAL-07, DEAL-08, DEAL-10.
  *
- * SUMBER DATA SEMENTARA: `lib/mock`. BE:
- *   escrow_ledger .select("id, kind, amount, reason, actor_id, created_at")
- *                 .eq("transaction_id", id).order("id")
- *   supabase.rpc("escrow_balance", { p_transaction_id })
- *   payments      .select("provider_order_id, status, method, paid_at")
- *
- * `escrow_state` adalah turunan buku besar. Halaman menampilkan keduanya,
- * tetapi angka saldo SELALU dari `escrow_balance()`, bukan dihitung ulang.
+ * Data dari `loadTradeData` (escrow_ledger, payments, deliveries — RLS
+ * membatasi ke pihak transaksi). `escrow_state` adalah turunan buku besar;
+ * saldo dihitung dari baris buku besar yang sama dengan `escrow_balance()`.
  */
 
 async function load(transactionId: string) {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData({ transactionIds: [transactionId] });
   const tx = db.transactions.find((t) => t.id === transactionId);
   if (!tx || (tx.supplier_id !== user.id && tx.buyer_id !== user.id)) notFound();
   return { db, viewerId: user.id, tx };
 }
 
-function nameOf(db: MockDb, id: string | null): string | null {
+function nameOf(db: TradeData, id: string | null): string | null {
   return db.profiles.find((p) => p.id === id)?.full_name ?? null;
 }
 
 /** Penerima dana: penjual pada jual-beli; pada barter, pihak yang bukan pembayar. */
-function payeeOf(db: MockDb, tx: Tables<"transactions">): string | null {
+function payeeOf(db: TradeData, tx: Tables<"transactions">): string | null {
   const payer = payerOf(db, tx);
   if (!payer) return null;
   return payer === tx.buyer_id ? tx.supplier_id : tx.buyer_id;
@@ -168,12 +162,9 @@ export async function getPaymentPage(transactionId: string): Promise<PaymentPage
  * untuk Anda, dan dana yang sudah dilepas ke Anda (setelah biaya layanan).
  * Angka "ditahan" dan "diterima" diambil dari buku besar, bukan dihitung
  * dari status transaksi.
- *
- * BE: payments + escrow_ledger yang di-join ke transactions milik pengguna,
- * atau satu RPC `payment_activity()` agar tidak N+1.
  */
 export async function getPaymentActivity(): Promise<PaymentActivity> {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData();
   const items: PaymentActivityItem[] = [];
 
   for (const tx of db.transactions) {

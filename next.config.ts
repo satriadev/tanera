@@ -23,6 +23,14 @@ const nextConfig: NextConfig = {
    */
   // cacheComponents: true,
 
+  experimental: {
+    serverActions: {
+      // Gambar obrolan dikirim sebagai data URL ≤ 2 MB (sudah dikompresi di
+      // klien); base64 menambah ±⅓ ukuran. Batas bawaan 1 MB terlalu kecil.
+      bodySizeLimit: "3mb",
+    },
+  },
+
   images: {
     // Foto panen, avatar, dan gambar forum dilayani dari Supabase Storage.
     // Host-nya ditambahkan saat bucket dibuat, agar tidak membuka wildcard.

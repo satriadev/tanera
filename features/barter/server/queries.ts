@@ -1,19 +1,17 @@
 import "server-only";
 
+import { getCurrentUser } from "@/lib/auth/session";
+import { PROFILE_SUMMARY_COLUMNS, toUserSummary } from "@/lib/profile";
 import { STORAGE_BUCKETS, publicStorageUrl } from "@/lib/storage";
-
-import { registerListingForTrade } from "@/features/marketplace";
-import { viewerDb } from "@/lib/mock/viewer";
-import { toUserSummary } from "@/lib/profile";
-import { FALLBACK_NOTICES } from "@/lib/copy";
+import { createClient } from "@/lib/supabase/server";
 
 import type { BarterComposerData } from "../types";
+import { loadBarterContext } from "./arbiter";
 
 /**
  * Kueri komposer barter.
  *
- * SUMBER DATA SEMENTARA: `lib/mock`. BE:
- *   · listing  : kolom eksplisit TANPA `barter_reference_value` (BR-09)
+ *   · listing  : `trade_listings` — TANPA `barter_reference_value` (BR-09)
  *   · nilai acuan per satuan : `get_price_range(category_id)`; bila
  *     `is_internal_fallback`, label sumbernya `nilai acuan internal`
  *     (SPEC.md §9.10)
@@ -25,23 +23,29 @@ export type BarterComposerResult =
   | { status: "ready"; data: BarterComposerData }
   | { status: "not_found" | "own_listing" | "not_barterable" | "unavailable" };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getBarterComposer(
   listingId: string,
 ): Promise<BarterComposerResult> {
-  const { user, db } = await viewerDb();
+  const user = await getCurrentUser();
+  if (!user || !UUID.test(listingId)) return { status: "not_found" };
 
-  // Listing dari katalog asli belum ada di data tiruan: salin lewat jembatan.
-  if (!db.listings.some((l) => l.id === listingId)) {
-    await registerListingForTrade(user, listingId);
-  }
-  const listing = db.listings.find((l) => l.id === listingId);
-  if (!listing) return { status: "not_found" };
+  const context = await loadBarterContext(user.id, listingId);
+  if (!context) return { status: "not_found" };
+  const { listing } = context;
   if (listing.supplier_id === user.id) return { status: "own_listing" }; // BR-03
   if (listing.trade_mode === "sell") return { status: "not_barterable" };
-  if (listing.status !== "active") return { status: "unavailable" };
+  if (listing.status !== "active" || context.referenceValuePerUnit === null) {
+    return { status: "unavailable" };
+  }
 
-  const categoryName = (id: string) =>
-    db.categories.find((c) => c.id === id)?.name ?? "Lainnya";
+  const supabase = await createClient();
+  const { data: supplier } = await supabase
+    .from("profiles")
+    .select(PROFILE_SUMMARY_COLUMNS)
+    .eq("id", listing.supplier_id)
+    .maybeSingle();
 
   return {
     status: "ready",
@@ -56,24 +60,19 @@ export async function getBarterComposer(
           0,
           listing.quantity_available - listing.quantity_reserved,
         ),
-        // Mock memakai nilai yang sama dengan acuan pasar kategori. BE: dari
-        // `get_price_range`, bukan dari kolom privat listing.
-        referenceValuePerUnit:
-          listing.barter_reference_value ?? listing.price_per_unit ?? 0,
-        referenceSource: FALLBACK_NOTICES.stalePriceData("hari ini"),
-        categoryName: categoryName(listing.category_id),
+        referenceValuePerUnit: context.referenceValuePerUnit,
+        referenceSource: context.referenceSource,
+        categoryName: listing.category_name ?? "Lainnya",
       },
-      supplier: toUserSummary(db.profiles.find((p) => p.id === listing.supplier_id)),
-      inventory: db.inventory_items
-        .filter((item) => item.owner_id === user.id && item.quantity > 0)
-        .map((item) => ({
-          id: item.id,
-          name: item.name,
-          unit: item.unit,
-          quantity: item.quantity,
-          valuePerUnit: item.reference_value_per_unit,
-          categoryName: categoryName(item.category_id),
-        })),
+      supplier: toUserSummary(supplier ?? undefined),
+      inventory: context.inventory.map((item) => ({
+        id: item.id,
+        name: item.name,
+        unit: item.unit,
+        quantity: item.quantity,
+        valuePerUnit: item.reference_value_per_unit,
+        categoryName: item.category_name,
+      })),
     },
   };
 }

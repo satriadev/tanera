@@ -3,9 +3,9 @@ import "server-only";
 import { notFound } from "next/navigation";
 
 import { REVIEW_WINDOW_DAYS } from "@/lib/config/constants";
-import { viewerDb } from "@/lib/mock/viewer";
 import { getCurrentUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { loadTradeData } from "@/lib/trade/data";
 
 import type {
   PublicProfile,
@@ -18,14 +18,11 @@ import { mapProfileToDomain } from "./mappers";
 /**
  * Kueri ulasan — BR-11.
  *
- * SUMBER DATA SEMENTARA: `lib/mock`. BE:
- *   reviews .select("honesty_rating, quality_rating, body, reviewer_id, created_at")
- *           .eq("transaction_id", id).maybeSingle()
- * Kelayakan ditegakkan trigger `reviews_check_eligibility`; pemeriksaan di
+ * Data dari `loadTradeData` (reviews, transaksi, profil). Kelayakan ditegakkan trigger `reviews_check_eligibility`; pemeriksaan di
  * sini hanya untuk menampilkan keadaan yang tepat sebelum formulir diisi.
  */
 export async function getReviewPage(transactionId: string): Promise<ReviewPageData> {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData({ transactionIds: [transactionId] });
   const tx = db.transactions.find((t) => t.id === transactionId);
   if (!tx || (tx.supplier_id !== user.id && tx.buyer_id !== user.id)) notFound();
 
@@ -69,7 +66,7 @@ export async function getReviewPage(transactionId: string): Promise<ReviewPageDa
 export async function getTransactionReview(
   transactionId: string,
 ): Promise<ReviewView | null> {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData({ transactionIds: [transactionId] });
   const tx = db.transactions.find((t) => t.id === transactionId);
   if (!tx || (tx.supplier_id !== user.id && tx.buyer_id !== user.id)) return null;
   const review = db.reviews.find((r) => r.transaction_id === tx.id);

@@ -5,9 +5,10 @@ import { STORAGE_BUCKETS, publicStorageUrl } from "@/lib/storage";
 import { notFound } from "next/navigation";
 
 import { REVIEW_WINDOW_DAYS } from "@/lib/config/constants";
-import type { MockDb } from "@/lib/mock/db";
-import { getCounterpartyAddress, payerOf, senderOf } from "@/lib/mock/rpc";
-import { viewerDb } from "@/lib/mock/viewer";
+import { getCurrentUser } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+import { loadTradeData, type TradeData } from "@/lib/trade/data";
+import { payerOf, senderOf } from "@/lib/trade/helpers";
 import type { Tables } from "@/types/database";
 
 import type {
@@ -34,19 +35,14 @@ import {
 } from "./mappers";
 
 /**
- * Kueri fitur transaksi.
- *
- * SUMBER DATA SEMENTARA: `lib/mock`. Saat backend hidup, ganti pembacaan
- * `db.<tabel>` dengan `supabase.from("<tabel>").select("<kolom>")` — bentuk
- * barisnya sudah sama (`Tables<"…">`). Disarankan satu view
- * `transaction_overview` yang menggabungkan transaksi + listing + pihak +
- * kesepakatan aktif + pengantaran, agar daftar tidak memicu N+1 kueri.
+ * Kueri fitur transaksi. Sumber data: Supabase lewat `loadTradeData`
+ * (kueri batch, RLS pihak transaksi).
  *
  * Transaksi milik orang lain → `notFound()` (SPEC.md §4.10), tidak pernah 403.
  */
 
 function nextStepInputOf(
-  db: MockDb,
+  db: TradeData,
   tx: Tables<"transactions">,
   viewerId: string,
 ): NextStepInput {
@@ -92,7 +88,7 @@ function nextStepInputOf(
 }
 
 function toListItem(
-  db: MockDb,
+  db: TradeData,
   tx: Tables<"transactions">,
   viewerId: string,
 ): TransactionListItem {
@@ -124,7 +120,7 @@ export async function listTransactions(filter: TransactionListFilter): Promise<{
   items: TransactionListItem[];
   counts: TransactionCounts;
 }> {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData();
 
   const mine = db.transactions
     .filter((tx) => tx.supplier_id === user.id || tx.buyer_id === user.id)
@@ -168,7 +164,7 @@ export async function countTransactionsNeedingAction(): Promise<number> {
 export async function getTransactionDetail(
   transactionId: string,
 ): Promise<TransactionDetail> {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData({ transactionIds: [transactionId] });
 
   const tx = db.transactions.find((t) => t.id === transactionId);
   if (!tx || (tx.supplier_id !== user.id && tx.buyer_id !== user.id)) notFound();
@@ -201,7 +197,8 @@ export async function getTransactionDetail(
         null)
       : null;
 
-  const contact = getCounterpartyAddress(db, user.id, tx.id);
+  // Kontak & alamat mitra hanya setelah kesepakatan terkunci (SPEC.md §9.9).
+  const contact = agreementLocked ? await getCounterpartyContact(tx.id) : null;
   const hasReview = db.reviews.some((r) => r.transaction_id === tx.id);
   const reviewWindowOpen = tx.completed_at
     ? Date.now() - new Date(tx.completed_at).getTime() < REVIEW_WINDOW_DAYS * 86_400_000
@@ -228,13 +225,7 @@ export async function getTransactionDetail(
         user.id,
       ),
     ),
-    contact: contact.data
-      ? {
-          fullName: contact.data.full_name,
-          phone: contact.data.phone,
-          address: contact.data.address_detail,
-        }
-      : null,
+    contact,
     canCancel: CANCELLABLE_STATUSES.includes(tx.status) && tx.escrow_state !== "held",
     canReview:
       tx.status === "completed" &&
@@ -262,7 +253,7 @@ export async function getTransactionDetail(
 export async function getTransactionForThread(
   threadId: string,
 ): Promise<TransactionListItem | null> {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData({ threadIds: [threadId] });
   const thread = db.chat_threads.find((t) => t.id === threadId);
   if (!thread || (thread.supplier_id !== user.id && thread.buyer_id !== user.id))
     return null;
@@ -277,8 +268,16 @@ export async function getTransactionForThread(
 export async function getPurchaseListing(
   listingId: string,
 ): Promise<PurchaseListing | null> {
-  const { user, db } = await viewerDb();
-  const listing = db.listings.find((l) => l.id === listingId);
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data: listing } = await supabase
+    .from("listings")
+    .select(
+      "id, supplier_id, title, unit, trade_mode, price_per_unit, status, quantity_available, quantity_reserved",
+    )
+    .eq("id", listingId)
+    .maybeSingle();
   if (!listing || listing.status !== "active") return null;
   if (listing.supplier_id === user.id) return null;
   if (listing.trade_mode === "barter" || listing.price_per_unit === null) return null;
@@ -290,4 +289,17 @@ export async function getPurchaseListing(
     pricePerUnit: listing.price_per_unit,
     quantityAvailable: listing.quantity_available - listing.quantity_reserved,
   };
+}
+
+/** `get_counterparty_address` — terbuka hanya setelah kesepakatan `locked`. */
+async function getCounterpartyContact(
+  transactionId: string,
+): Promise<TransactionDetail["contact"]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_counterparty_address", {
+    p_transaction_id: transactionId,
+  });
+  const row = data?.[0];
+  if (error || !row) return null;
+  return { fullName: row.full_name, phone: row.phone, address: row.address_detail };
 }

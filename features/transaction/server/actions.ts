@@ -4,10 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireOnboardedUser } from "@/lib/auth/guards";
-import { newId, nextSequence, nowIso } from "@/lib/mock/db";
-import { cancelTransaction as mockCancel, insertMessage } from "@/lib/mock/rpc";
-import { dbFor } from "@/lib/mock/viewer";
 import { err, ok, type ActionResult } from "@/lib/result";
+import { createClient } from "@/lib/supabase/server";
+import { rpcErrorCode } from "@/lib/trade/helpers";
 
 import { cancelTransactionSchema, startPurchaseSchema } from "../schema";
 import { canCancel, canStartPurchase } from "./permissions";
@@ -15,8 +14,9 @@ import { canCancel, canStartPurchase } from "./permissions";
 /**
  * Server Action fitur transaksi — lima tahap, urutan tetap (CLAUDE.md).
  *
- * Tahap 4 (mutasi) memakai `lib/mock` selama backend belum hidup. Setiap
- * blok mutasi diberi penanda `BE:` berisi pemanggilan Supabase penggantinya.
+ * Tahap 3 diperiksa di sini terhadap baris yang dibaca lewat RLS; tahap 4
+ * adalah RPC Postgres yang menegakkan aturan yang sama sekali lagi secara
+ * atomik (`cancel_transaction`, `start_purchase`).
  */
 
 export async function cancelTransaction(
@@ -29,27 +29,48 @@ export async function cancelTransaction(
     return err("VALIDATION_FAILED", z.flattenError(parsed.error).fieldErrors);
   }
 
-  const db = dbFor(user);
-  const tx = db.transactions.find((t) => t.id === parsed.data.transactionId);
+  const supabase = await createClient();
+  const { data: tx } = await supabase
+    .from("transactions")
+    .select("id, supplier_id, buyer_id, status, escrow_state")
+    .eq("id", parsed.data.transactionId)
+    .maybeSingle();
   if (!tx) return err("NOT_FOUND");
   const verdict = canCancel(user.id, tx); // 3
   if (verdict) return err(verdict);
 
-  // 4 — BE: supabase.rpc("cancel_transaction", { p_transaction_id, p_reason })
-  const result = mockCancel(db, user.id, tx.id, parsed.data.reason);
-  if (result.error) return err(result.error);
+  // Penalti BR-10 berlaku bila kesepakatan sudah terkunci.
+  const { count: lockedCount } = await supabase
+    .from("agreements")
+    .select("id", { count: "exact", head: true })
+    .eq("transaction_id", tx.id)
+    .eq("state", "locked");
 
-  revalidatePath(`/transaksi/${tx.id}`); // 5
+  const { error } = await supabase.rpc("cancel_transaction", {
+    // 4
+    p_transaction_id: tx.id,
+    p_reason: parsed.data.reason,
+  });
+  if (error) {
+    return err(
+      rpcErrorCode("transaction.cancel", error, {
+        "23001": "TRANSACTION_CANCEL_NOT_ALLOWED",
+      }),
+    );
+  }
+
+  revalidatePath(`/transaksi/${tx.id}`, "layout"); // 5
   revalidatePath("/transaksi");
-  return ok(result.data);
+  return ok({ penalized: (lockedCount ?? 0) > 0 });
 }
 
 /**
  * MKT-08: `Beli` → kuantitas → ringkasan harga → ruang negosiasi.
  *
- * Membuat transaksi `negotiating` dan memastikan ada ruang obrolan untuk
- * pasangan pembeli + listing ini. Harga di sini masih harga listing; harga
- * final dibekukan di dokumen kesepakatan (BR-06).
+ * `start_purchase` membuat transaksi `negotiating`, ruang obrolan (satu per
+ * pembeli + listing), pesan sistem, dan notifikasi penjual dalam satu
+ * transaksi database. Ruang yang masih punya transaksi berjalan dipakai
+ * ulang. Harga final dibekukan di dokumen kesepakatan (BR-06).
  */
 export async function startPurchase(
   input: unknown,
@@ -61,88 +82,37 @@ export async function startPurchase(
     return err("VALIDATION_FAILED", z.flattenError(parsed.error).fieldErrors);
   }
 
-  const db = dbFor(user);
-  const listing = db.listings.find((l) => l.id === parsed.data.listingId);
-  if (!listing) return err("NOT_FOUND");
+  const supabase = await createClient();
+  const { data: listing } = await supabase
+    .from("listings")
+    .select(
+      "id, supplier_id, status, trade_mode, price_per_unit, quantity_available, quantity_reserved",
+    )
+    .eq("id", parsed.data.listingId)
+    .maybeSingle();
+  if (!listing) return err("LISTING_NOT_ACTIVE");
   const verdict = canStartPurchase(user.id, listing, parsed.data.quantity); // 3
   if (verdict) return err(verdict);
 
-  // 4 — BE: insert `transactions` lalu upsert `chat_threads` (unik per
-  //     listing + pembeli) dan insert pesan sistem. Sebaiknya satu fungsi
-  //     Postgres `start_purchase()` agar ketiganya atomik (SPEC.md §6.6).
-  let thread = db.chat_threads.find(
-    (t) => t.listing_id === listing.id && t.buyer_id === user.id,
+  const { data, error } = await supabase.rpc(
+    "start_purchase" as never,
+    {
+      // 4
+      p_listing_id: listing.id,
+      p_quantity: parsed.data.quantity,
+    } as never,
   );
-  const existing = thread?.transaction_id
-    ? db.transactions.find((t) => t.id === thread?.transaction_id)
-    : undefined;
-  if (
-    thread &&
-    existing &&
-    existing.status !== "completed" &&
-    existing.status !== "cancelled"
-  ) {
-    return ok({ threadId: thread.id, transactionId: existing.id });
+  const row = (data as { transaction_id: string; thread_id: string }[] | null)?.[0];
+  if (error || !row) {
+    return err(
+      rpcErrorCode("transaction.startPurchase", error, {
+        "23514": "LISTING_INSUFFICIENT_QUANTITY",
+        P0002: "LISTING_NOT_ACTIVE",
+      }),
+    );
   }
-
-  const unitPrice = listing.price_per_unit ?? 0;
-  const transactionId = newId();
-  db.transactions.push({
-    id: transactionId,
-    type: "sale",
-    status: "negotiating",
-    listing_id: listing.id,
-    supplier_id: listing.supplier_id,
-    buyer_id: user.id,
-    quantity: parsed.data.quantity,
-    unit_price: unitPrice,
-    total_amount: Math.round(parsed.data.quantity * unitPrice),
-    service_fee: 0,
-    escrow_state: "none",
-    current_agreement_id: null,
-    cancelled_by: null,
-    cancel_reason: null,
-    completed_at: null,
-    created_at: nowIso(),
-    updated_at: nowIso(),
-  });
-  // Peran trigger `log_transaction_event` saat baris dibuat.
-  db.transaction_events.push({
-    id: nextSequence(db),
-    transaction_id: transactionId,
-    from_status: null,
-    to_status: "negotiating",
-    actor_id: user.id,
-    note: null,
-    created_at: nowIso(),
-  });
-
-  if (!thread) {
-    thread = {
-      id: newId(),
-      listing_id: listing.id,
-      supplier_id: listing.supplier_id,
-      buyer_id: user.id,
-      transaction_id: transactionId,
-      last_message_at: null,
-      supplier_last_read_at: null,
-      buyer_last_read_at: nowIso(),
-      created_at: nowIso(),
-      updated_at: nowIso(),
-    };
-    db.chat_threads.push(thread);
-  } else {
-    thread.transaction_id = transactionId;
-  }
-
-  insertMessage(db, {
-    threadId: thread.id,
-    senderId: null,
-    kind: "system",
-    body: `${user.fullName ?? "Pembeli"} memulai pembelian ${parsed.data.quantity} ${listing.unit} ${listing.title}.`,
-  });
 
   revalidatePath("/transaksi"); // 5
   revalidatePath("/obrolan");
-  return ok({ threadId: thread.id, transactionId });
+  return ok({ threadId: row.thread_id, transactionId: row.transaction_id });
 }

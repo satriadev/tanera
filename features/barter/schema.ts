@@ -13,8 +13,7 @@ const offerItem = z.object({
 });
 
 export const barterSelectionSchema = z.object({
-  // Bukan z.uuid(): katalog tiruan memakai ID seperti `lst-01-cabai-rawit`.
-  listingId: z.string().min(1).max(64),
+  listingId: z.uuid(),
   requestedQuantity: z
     .number({ error: "Masukkan jumlah yang Anda minta" })
     .positive("Jumlah yang diminta harus lebih dari nol"),

@@ -3,8 +3,8 @@ import "server-only";
 import { notFound } from "next/navigation";
 
 import { serverEnv } from "@/lib/config/env";
-import type { MockDb } from "@/lib/mock/db";
-import { viewerDb } from "@/lib/mock/viewer";
+import { createClient } from "@/lib/supabase/server";
+import { loadTradeData, type TradeData } from "@/lib/trade/data";
 import type { Tables } from "@/types/database";
 
 import type {
@@ -19,24 +19,18 @@ import { parseTerms, toParty, toSignatures } from "./mappers";
 /**
  * Kueri fitur kesepakatan.
  *
- * SUMBER DATA SEMENTARA: `lib/mock`. BE:
- *   supabase.from("agreements")
- *     .select("id, version, state, terms, delivery_method, scheduled_at, note,
- *              created_by, created_at, locked_at, superseded_by,
- *              agreement_signatures(signer_id, signed_at, ip_hash)")
- *     .eq("transaction_id", id).order("version")
- * RLS `agreements` membatasi ke pihak transaksi; pemeriksaan pihak di bawah
- * tetap dipertahankan.
+ * Sumber data: Supabase lewat `loadTradeData`. RLS `agreements` membatasi ke
+ * pihak transaksi; pemeriksaan pihak di bawah tetap dipertahankan.
  */
 
 type Loaded = {
-  db: MockDb;
+  db: TradeData;
   viewerId: string;
   tx: Tables<"transactions">;
 };
 
 async function loadTransaction(transactionId: string): Promise<Loaded> {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData({ transactionIds: [transactionId] });
   const tx = db.transactions.find((t) => t.id === transactionId);
   if (!tx || (tx.supplier_id !== user.id && tx.buyer_id !== user.id)) notFound();
   return { db, viewerId: user.id, tx };
@@ -186,18 +180,23 @@ export async function getAgreementComposer(
   if (tx.type === "barter") {
     const offer = db.barter_offers.find((o) => o.transaction_id === tx.id);
     const items = db.barter_offer_items.filter((i) => i.offer_id === offer?.id);
+    const stock = await ownInventoryStock(
+      items.map((i) => i.inventory_item_id),
+      viewerId,
+    );
     barter = {
       supplierItem: {
         name: listing.title,
         unit: listing.unit,
-        // BE: nilai acuan dari `get_price_range` / `categories.reference_price_per_unit`
-        // (SPEC.md §9.5), bukan `listings.barter_reference_value` (BR-09).
-        valuePerUnit: listing.barter_reference_value ?? listing.price_per_unit ?? 0,
+        // Nilai acuan per satuan dari snapshot penawaran — angka yang sudah
+        // dilihat kedua pihak di panel arbiter — bukan kolom privat
+        // `listings.barter_reference_value` (BR-09).
+        valuePerUnit: offerValuePerUnit(offer),
       },
       buyerItems: items.map((item) => {
-        const inventory = db.inventory_items.find(
-          (i) => i.id === item.inventory_item_id && i.owner_id === viewerId,
-        );
+        const inventory = item.inventory_item_id
+          ? stock.get(item.inventory_item_id)
+          : undefined;
         return {
           key: item.id,
           name: item.item_name_snapshot,
@@ -266,4 +265,36 @@ export async function getAgreementComposer(
     },
     barter,
   };
+}
+
+/** Nilai acuan per satuan barang yang diminta, dari snapshot penawaran. */
+export function offerValuePerUnit(
+  offer:
+    | Pick<Tables<"barter_offers">, "requested_value_total" | "requested_quantity">
+    | undefined,
+): number {
+  if (!offer || offer.requested_quantity <= 0) return 0;
+  return Math.round(offer.requested_value_total / offer.requested_quantity);
+}
+
+/**
+ * Stok inventaris milik pengguna untuk item-item penawaran. RLS
+ * `inventory_all_own`: baris milik orang lain tidak pernah kembali, sehingga
+ * penjual tidak melihat stok inventaris penawar.
+ */
+async function ownInventoryStock(
+  ids: (string | null)[],
+  viewerId: string,
+): Promise<Map<string, { quantity: number }>> {
+  const wanted = ids.filter((id): id is string => Boolean(id));
+  const result = new Map<string, { quantity: number }>();
+  if (wanted.length === 0) return result;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("inventory_items")
+    .select("id, quantity")
+    .in("id", wanted)
+    .eq("owner_id", viewerId);
+  for (const row of data ?? []) result.set(row.id, { quantity: row.quantity });
+  return result;
 }

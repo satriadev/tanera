@@ -11,9 +11,13 @@ import {
 import { FALLBACK_NOTICES } from "@/lib/copy";
 import { formatSmartTimestamp } from "@/lib/date";
 import { distanceMeters, snapToGrid, type Point } from "@/lib/geo";
-import type { MockDb, MockDeliveryEvent } from "@/lib/mock/db";
-import { payerOf, senderOf } from "@/lib/mock/rpc";
-import { viewerDb } from "@/lib/mock/viewer";
+import {
+  loadTradeData,
+  type TradeData,
+  type TradeDelivery,
+  type TradeDeliveryEvent,
+} from "@/lib/trade/data";
+import { payerOf, senderOf } from "@/lib/trade/helpers";
 import type { Tables } from "@/types/database";
 
 import type {
@@ -28,20 +32,11 @@ import type {
 /**
  * Kueri pengantaran & logistik — LOG-01 sampai LOG-09.
  *
- * SUMBER DATA SEMENTARA: `lib/mock`. BE:
- *   deliveries        .select("id, direction, method, status, distance_m, scheduled_at,
- *                              eta_at, received_at")   ← JANGAN origin_point/destination_point
- *   delivery_events   .select("id, delivery_id, kind, status, actor_id, note, accuracy_m,
- *                              created_at") + approx_point lewat ST_AsGeoJSON
- *                              (sudah di-snap grid oleh trigger)
- *   weather_snapshots .select("provider, forecast, fetched_at")
- *   logistics_advices .select("id, severity, summary, tips, weather_snapshot_id, shown_at,
- *                              created_at").order("created_at", { ascending: false })
- *
- * `origin_point`/`destination_point` adalah titik PRESISI dan tidak pernah
- * keluar dari lapisan ini — yang dikirim ke klien hanya label area dan
- * titik yang sudah di-snap ke grid (`routeFor`). BE: baca keduanya lewat
- * `ST_AsGeoJSON` di RPC, bukan kolom mentah.
+ * Data dari `loadTradeData({ deliveryDetail: true })`. Titik asal/tujuan dan
+ * titik laporan pengantar dibaca lewat RPC `delivery_points` /
+ * `delivery_event_points`, yang mengembalikan titik SUDAH ter-snap ±300 m —
+ * titik presisi tidak pernah dimuat. `toPoint` men-snap sekali lagi sebagai
+ * jaring pengaman.
  */
 
 const forecastPointSchema = z.object({
@@ -79,8 +74,8 @@ function toPoint(value: unknown): Point | null {
  * menghasilkan peta yang masuk akal di setiap tahap.
  */
 function routeFor(
-  delivery: Tables<"deliveries">,
-  events: MockDeliveryEvent[],
+  delivery: TradeDelivery,
+  events: TradeDeliveryEvent[],
 ): DeliveryRouteView | null {
   const origin = toPoint(delivery.origin_point);
   const destination = toPoint(delivery.destination_point);
@@ -88,7 +83,7 @@ function routeFor(
 
   const reports = events
     .map((e) => ({ event: e, point: toPoint(e.approx_point) }))
-    .filter((r): r is { event: MockDeliveryEvent; point: Point } => r.point !== null);
+    .filter((r): r is { event: TradeDeliveryEvent; point: Point } => r.point !== null);
   const trail = reports.map((r) => r.point);
   // Hanya laporan pada tahap SEKARANG yang menggambarkan posisi saat ini;
   // laporan saat `Diproses` tidak berarti barang masih di sana sekarang.
@@ -158,7 +153,7 @@ function toSeverity(value: string): AdviceSeverity {
 }
 
 function itemsFor(
-  db: MockDb,
+  db: TradeData,
   tx: Tables<"transactions">,
   direction: DeliveryView["direction"],
 ) {
@@ -188,7 +183,7 @@ function itemsFor(
 }
 
 function weatherFor(
-  db: MockDb,
+  db: TradeData,
   deliveryId: string,
   areas: { origin: string | null; destination: string | null },
 ): WeatherView | null {
@@ -210,7 +205,7 @@ function weatherFor(
   };
 }
 
-function adviceFor(db: MockDb, deliveryId: string): LogisticsAdviceView | null {
+function adviceFor(db: TradeData, deliveryId: string): LogisticsAdviceView | null {
   const row = db.logistics_advices
     .filter((a) => a.delivery_id === deliveryId)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
@@ -236,7 +231,7 @@ function adviceFor(db: MockDb, deliveryId: string): LogisticsAdviceView | null {
   };
 }
 
-function nextStepFor(delivery: Tables<"deliveries">): DeliveryView["nextStep"] {
+function nextStepFor(delivery: TradeDelivery): DeliveryView["nextStep"] {
   switch (delivery.status) {
     case "awaiting_confirmation":
       return {
@@ -270,7 +265,10 @@ function nextStepFor(delivery: Tables<"deliveries">): DeliveryView["nextStep"] {
 export async function getDeliveryOverview(
   transactionId: string,
 ): Promise<DeliveryOverview> {
-  const { user, db } = await viewerDb();
+  const { user, db } = await loadTradeData({
+    transactionIds: [transactionId],
+    deliveryDetail: true,
+  });
   const tx = db.transactions.find((t) => t.id === transactionId);
   if (!tx || (tx.supplier_id !== user.id && tx.buyer_id !== user.id)) notFound();
 
@@ -319,7 +317,7 @@ export async function getDeliveryOverview(
         receivedAt: delivery.received_at,
         events: events.map((e) => ({
           id: e.id,
-          kind: e.kind,
+          kind: e.kind === "location" ? "location" : "status",
           status: e.status,
           hasLocation: e.approx_point !== null,
           accuracyM: e.accuracy_m,

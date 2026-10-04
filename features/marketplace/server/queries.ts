@@ -236,38 +236,6 @@ export async function listCategories(): Promise<{ id: string; name: string }[]> 
 }
 
 /**
- * Detail listing + nilai acuan barter, untuk diteruskan ke modul transaksi,
- * obrolan, dan barter di SISI SERVER.
- *
- * `barterReferenceValue` adalah kolom privat (BR-09): fungsi ini hanya
- * dipanggil dari Server Action / kueri server lain dan hasilnya tidak pernah
- * dikirim apa adanya ke komponen klien.
- */
-export type ListingTradeSnapshot = MarketplaceDetail & {
-  barterReferenceValue: number | null;
-};
-
-export async function getListingTradeSnapshot(
-  id: string,
-  currentUserId?: string,
-): Promise<ListingTradeSnapshot | null> {
-  const detail = await getListingDetail(id, currentUserId);
-  if (!detail) return null;
-
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("listings")
-      .select("barter_reference_value")
-      .eq("id", id)
-      .maybeSingle();
-    return { ...detail, barterReferenceValue: data?.barter_reference_value ?? null };
-  } catch {
-    return { ...detail, barterReferenceValue: null };
-  }
-}
-
-/**
  * Rentang harga pasar satu kategori — MKT-05, lewat `get_price_range()`.
  * Fungsi itu sendiri jatuh ke nilai acuan internal bila cache pasar kosong.
  * Gagal (mis. kategori dari data tiruan) → null, panel menampilkan keadaan kosong.

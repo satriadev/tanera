@@ -7,7 +7,7 @@ import type {
   AgreementCardItem,
 } from "@/components/shared/AgreementCard";
 import { barterTermsSchema, saleTermsSchema } from "@/features/agreement";
-import type { MockDb } from "@/lib/mock/db";
+import type { TradeData } from "@/lib/trade/data";
 import { toUserSummary } from "@/lib/profile";
 import type { Tables } from "@/types/database";
 
@@ -17,9 +17,7 @@ import type { ChatMessage, ChatThreadSummary } from "../types";
  * Baris obrolan → tipe domain.
  *
  * Kartu kesepakatan dibangun dari baris `agreements` + `agreement_signatures`
- * yang dirujuk pesan ber-`kind = 'agreement'`. BE: ambil lewat join
- * `chat_messages(…, agreements(id, version, state, terms, delivery_method,
- * scheduled_at, agreement_signatures(signer_id, signed_at)))`.
+ * yang dirujuk pesan ber-`kind = 'agreement'` (dimuat `loadTradeData`).
  */
 
 export function previewOf(row: Tables<"chat_messages">): string {
@@ -29,7 +27,7 @@ export function previewOf(row: Tables<"chat_messages">): string {
 }
 
 export function toThreadSummary(
-  db: MockDb,
+  db: TradeData,
   thread: Tables<"chat_threads">,
   viewerId: string,
 ): ChatThreadSummary {
@@ -74,17 +72,18 @@ export function toThreadSummary(
 }
 
 export function toChatMessage(
-  db: MockDb,
+  db: TradeData,
   row: Tables<"chat_messages">,
   viewerId: string,
+  imageUrls: ReadonlyMap<string, string> = new Map(),
 ): ChatMessage {
   return {
     id: row.id,
     kind: row.kind,
     body: row.body,
-    // BE: `attachment_path` adalah path Storage privat → buat URL bertanda
-    // tangan berdurasi pendek di sini. Mock menyimpan data URL apa adanya.
-    imageUrl: row.attachment_path,
+    // `attachment_path` adalah path di bucket privat `chat-images`; URL
+    // bertanda tangan berdurasi pendek dibuat kueri (`signChatImages`).
+    imageUrl: row.attachment_path ? (imageUrls.get(row.attachment_path) ?? null) : null,
     fromViewer: row.sender_id !== null && row.sender_id === viewerId,
     senderName: db.profiles.find((p) => p.id === row.sender_id)?.full_name ?? null,
     createdAt: row.created_at,
@@ -93,7 +92,7 @@ export function toChatMessage(
 }
 
 function toAgreementCard(
-  db: MockDb,
+  db: TradeData,
   agreementId: string,
   viewerId: string,
 ): AgreementCardData | null {

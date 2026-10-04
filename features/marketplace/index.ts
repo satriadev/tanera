@@ -12,13 +12,11 @@ export {
   getNearbyMapListings,
   getListingDetail,
   getSearchOrigin,
-  getListingTradeSnapshot,
   getPriceRange,
   listCategories,
 } from "./server/queries";
-export type { ListingTradeSnapshot, SearchOrigin } from "./server/queries";
+export type { SearchOrigin } from "./server/queries";
 export { startPurchaseNegotiation, startInquiry } from "./server/actions";
-export { registerListingForTrade } from "./server/tradeBridge";
 
 export { MarketplaceCard } from "./components/MarketplaceCard";
 export { MarketplaceFilters } from "./components/MarketplaceFilters";
