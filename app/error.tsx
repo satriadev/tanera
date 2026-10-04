@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 
+import { Logo } from "@/components/layout/Logo";
 import { Button } from "@/components/ui/Button";
 import { ERROR_MESSAGES, type ErrorCode } from "@/lib/errors";
 
@@ -33,6 +34,7 @@ export default function GlobalError({
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
+      <Logo />
       <TriangleAlert className="size-6 text-danger" aria-hidden="true" />
       <h1 className="text-h1">Ada yang tidak berjalan</h1>
       <p className="max-w-prose text-sm text-muted-foreground">{message}</p>
