@@ -10,6 +10,8 @@ import {
   getPublicProfileByUsername,
   listOwnTrustScoreEvents,
 } from "@/features/reputation";
+import { BlockUserButton, getBlockStatus } from "@/features/profile";
+import { getCurrentUser } from "@/lib/auth/session";
 import { siteConfig } from "@/lib/config/site";
 
 type Props = {
@@ -33,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${displayName} (@${profile.username})`,
     description,
     openGraph: {
-      title: `${displayName} — Profil Tanera`,
+      title: `${displayName} — Profil`,
       description,
       type: "profile",
       username: profile.username,
@@ -58,11 +60,24 @@ export default async function PublicProfilePage({ params }: Props) {
   }
   // AUTH-07: null bila yang membuka bukan pemilik profil.
   const ownEvents = await listOwnTrustScoreEvents(profile.id);
+  // AUTH-10: tombol blokir hanya untuk pengunjung yang masuk, bukan pemilik.
+  const viewer = await getCurrentUser();
+  const block =
+    viewer && viewer.id !== profile.id ? await getBlockStatus(profile.id) : null;
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-6 md:py-12">
       {/* Identitas penjual */}
       <PublicProfileHeader profile={profile} />
+      {block ? (
+        <div className="mt-3 flex justify-end">
+          <BlockUserButton
+            userId={profile.id}
+            displayName={profile.fullName ?? `@${profile.username}`}
+            blocked={block.byMe}
+          />
+        </div>
+      ) : null}
 
       {/*
         Responsif:

@@ -41,13 +41,34 @@ function loadSnap(src: string, clientKey: string): Promise<void> {
   });
 }
 
+type SyncStatus = "paid" | "pending" | "failed" | "expired" | "unchanged";
+
+/**
+ * Meminta server memverifikasi pembayaran ke Midtrans
+ * (`/api/webhooks/midtrans/sync`). Callback Snap sendiri tidak dipercaya.
+ */
+async function verifyPayment(transactionId: string): Promise<SyncStatus | null> {
+  try {
+    const response = await fetch("/api/webhooks/midtrans/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ transactionId }),
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { status?: SyncStatus };
+    return body.status ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Tombol `Bayar Sekarang`.
  *
  * Aksi mengembalikan token Snap; komponen ini memuat skrip Midtrans Snap
  * (`NEXT_PUBLIC_MIDTRANS_CLIENT_KEY`) lalu memanggil `window.snap.pay(token)`.
- * Status akhir tetap ditentukan webhook, bukan callback di peramban — setelah
- * jendela Snap ditutup, halaman cukup dimuat ulang.
+ * Status akhir ditentukan server: webhook, atau verifikasi ke Status API
+ * Midtrans yang dipicu callback Snap / tombol `Periksa Status Pembayaran`.
  */
 export function PayButton({
   transactionId,
@@ -59,7 +80,28 @@ export function PayButton({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [checking, startChecking] = useTransition();
   const clientKey = clientEnv.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
+
+  function checkStatus(afterSnap: boolean) {
+    setError(null);
+    startChecking(async () => {
+      const status = await verifyPayment(transactionId);
+      if (status === "paid") {
+        toast.success("Pembayaran terverifikasi. Dana ditahan Tanera.");
+      } else if (status === "failed" || status === "expired") {
+        setError("Pembayaran tidak berhasil. Silakan bayar ulang.");
+      } else if (afterSnap) {
+        toast.info(
+          "Pembayaran sedang diverifikasi. Periksa lagi dalam beberapa saat bila status belum berubah.",
+        );
+      } else {
+        toast.info("Pembayaran belum kami terima dari Midtrans.");
+      }
+      router.push(`/transaksi/${transactionId}`);
+      router.refresh();
+    });
+  }
 
   function pay() {
     setError(null);
@@ -82,16 +124,8 @@ export function PayButton({
         return;
       }
       window.snap?.pay(result.data.snapToken, {
-        onSuccess: () => {
-          toast.success("Pembayaran diterima. Status akan diperbarui sebentar lagi.");
-          router.push(`/transaksi/${transactionId}`);
-          router.refresh();
-        },
-        onPending: () => {
-          toast.info("Menunggu pembayaran Anda diselesaikan.");
-          router.push(`/transaksi/${transactionId}`);
-          router.refresh();
-        },
+        onSuccess: () => checkStatus(true),
+        onPending: () => checkStatus(true),
         onError: () => setError("Pembayaran gagal. Silakan coba lagi."),
         onClose: () => router.refresh(),
       });
@@ -101,9 +135,24 @@ export function PayButton({
   return (
     <div className="space-y-3">
       <FormError message={error} />
-      <Button size="lg" block onClick={pay} loading={pending} disabled={pending}>
+      <Button
+        size="lg"
+        block
+        onClick={pay}
+        loading={pending}
+        disabled={pending || checking}
+      >
         {pending ? null : <Lock aria-hidden="true" />}
         {pending ? "Menyiapkan pembayaran…" : label}
+      </Button>
+      <Button
+        variant="secondary"
+        block
+        onClick={() => checkStatus(false)}
+        loading={checking}
+        disabled={pending || checking}
+      >
+        {checking ? "Memeriksa…" : "Periksa Status Pembayaran"}
       </Button>
     </div>
   );

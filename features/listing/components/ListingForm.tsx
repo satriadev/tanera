@@ -25,6 +25,7 @@ import { TRADE_MODE_OPTIONS, LISTING_UNIT_OPTIONS } from "../constants";
 import { createListing, updateListing } from "../server/actions";
 import { useListingImageUpload } from "../hooks/useListingImageUpload";
 import { ListingImageUploader } from "./ListingImageUploader";
+import { ListingPhotoCheck } from "./ListingPhotoCheck";
 import { PriceHintPanel } from "./PriceHintPanel";
 import { publicStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 import type { OwnListing } from "../types";
@@ -45,10 +46,13 @@ type Category = {
  */
 export function ListingForm({
   userId,
+  trustScore,
   categories,
   initialData,
 }: {
   userId: string;
+  /** Trust Score pemilik — hanya untuk kartu pratinjau. */
+  trustScore: number;
   categories: Category[];
   /** Untuk mode ubah: data listing yang ada */
   initialData?: OwnListing;
@@ -185,13 +189,17 @@ export function ListingForm({
     title: watchedTitle || "Judul panen Anda",
     categoryName: selectedCategory?.name ?? "Kategori",
     unit: watchedUnit || "kg",
-    quantityAvailable: watchedQty || 0,
+    quantityAvailable: Number.isFinite(watchedQty) ? watchedQty : 0,
     tradeMode: watchedTradeMode,
-    pricePerUnit: showPrice ? (watchedPricePerUnit ?? null) : null,
+    // Field angka yang masih kosong bernilai NaN (valueAsNumber), bukan null.
+    pricePerUnit:
+      showPrice && Number.isFinite(watchedPricePerUnit)
+        ? (watchedPricePerUnit ?? null)
+        : null,
     areaLabel: "Lokasi Anda",
     distanceM: 0,
     supplierName: "Anda",
-    supplierTrustScore: 70,
+    supplierTrustScore: trustScore,
     imagePath: publicStorageUrl(STORAGE_BUCKETS.listingImages, uploadedPaths[0]),
   };
 
@@ -418,6 +426,19 @@ export function ListingForm({
               onRemove={removeImage}
             />
           </FormField>
+
+          {/* MKT-15 — opsional, tidak menghalangi penyimpanan. */}
+          {uploadedPaths[0] && !isUploading ? (
+            <ListingPhotoCheck
+              imagePath={uploadedPaths[0]}
+              title={watchedTitle ?? ""}
+              categoryId={watchedCategoryId || null}
+              description={watch("description") ?? ""}
+              onUseDescription={(text) =>
+                setValue("description", text, { shouldDirty: true, shouldValidate: true })
+              }
+            />
+          ) : null}
         </section>
 
         {/* Tombol aksi */}
@@ -447,7 +468,7 @@ export function ListingForm({
       <aside className="hidden lg:block lg:w-72 xl:w-80" aria-label="Pratinjau listing">
         <div className="sticky top-6">
           <p className="mb-3 text-caption text-muted-foreground">Pratinjau</p>
-          <ListingPreviewCard listing={previewData} href="#" />
+          <ListingPreviewCard listing={previewData} href={null} />
         </div>
       </aside>
     </div>

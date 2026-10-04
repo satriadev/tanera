@@ -5,6 +5,7 @@ import {
   IMAGE_MAX_DIMENSION_PX,
 } from "@/lib/config/constants";
 import type { ErrorCode } from "@/lib/errors";
+import { appDayKey } from "@/lib/date";
 
 /**
  * Pembantu klien fitur obrolan.
@@ -54,6 +55,5 @@ export async function compressImage(
 
 /** Kunci hari untuk pemisah tanggal di ruang obrolan. */
 export function dayKey(iso: string): string {
-  const date = new Date(iso);
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  return appDayKey(iso);
 }

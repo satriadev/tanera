@@ -21,7 +21,7 @@ const KIND_OPTIONS = [
     label: "Tips Berbagi",
     description: "Bagikan pengalaman, cara tanam, atau temuan menarik seputar bertani.",
     icon: Lightbulb,
-    color: "emerald",
+    color: "success",
   },
   {
     id: "question" as const,
@@ -79,8 +79,9 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       {/* Pilih Jenis Kiriman */}
       <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold text-foreground">
-          Jenis Kiriman <span className="text-danger">*</span>
+        <legend className="flex w-full items-baseline justify-between gap-2 text-sm font-semibold text-foreground">
+          Jenis Kiriman
+          <span className="text-caption font-normal text-muted-foreground">Wajib</span>
         </legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {KIND_OPTIONS.map((opt) => {
@@ -94,7 +95,7 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
                 className={cn(
                   "group relative flex items-start gap-3 rounded-lg border p-4 text-left transition-all",
                   isSelected
-                    ? opt.color === "emerald"
+                    ? opt.color === "success"
                       ? "border-success/40 bg-success-soft ring-2 ring-success/25"
                       : "border-warning/50 bg-warning-soft ring-2 ring-warning/30"
                     : "border-border bg-surface hover:border-border-strong hover:bg-surface-muted",
@@ -105,7 +106,7 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
                   className={cn(
                     "mt-0.5 shrink-0 rounded-md p-1.5",
                     isSelected
-                      ? opt.color === "emerald"
+                      ? opt.color === "success"
                         ? "bg-success-soft text-success"
                         : "bg-warning-soft text-foreground"
                       : "bg-surface-muted text-muted-foreground",
@@ -118,7 +119,7 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
                     className={cn(
                       "text-sm font-semibold",
                       isSelected
-                        ? opt.color === "emerald"
+                        ? opt.color === "success"
                           ? "text-success"
                           : "text-foreground"
                         : "text-foreground",
@@ -126,15 +127,15 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
                   >
                     {opt.label}
                   </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  <p className="mt-0.5 text-caption leading-relaxed text-muted-foreground">
                     {opt.description}
                   </p>
                 </div>
                 {isSelected && (
                   <span
                     className={cn(
-                      "absolute right-3 top-3 flex size-5 items-center justify-center rounded-full text-white",
-                      opt.color === "emerald" ? "bg-success" : "bg-warning",
+                      "absolute right-3 top-3 flex size-5 items-center justify-center rounded-full text-primary-foreground",
+                      opt.color === "success" ? "bg-success" : "bg-warning",
                     )}
                   >
                     <svg className="size-3" viewBox="0 0 12 12" fill="currentColor">
@@ -153,14 +154,19 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
             );
           })}
         </div>
-        {fieldErrors.kind && <p className="text-xs text-danger">{fieldErrors.kind[0]}</p>}
+        {fieldErrors.kind && (
+          <p className="text-caption text-danger">{fieldErrors.kind[0]}</p>
+        )}
       </fieldset>
 
       {/* Judul */}
       <div className="space-y-1.5">
-        <Label htmlFor="post-title" className="text-sm font-semibold text-foreground">
-          Judul <span className="text-danger">*</span>
-        </Label>
+        <div className="flex items-baseline justify-between gap-2">
+          <Label htmlFor="post-title" className="text-sm font-semibold text-foreground">
+            Judul
+          </Label>
+          <span className="text-caption text-muted-foreground">Wajib</span>
+        </div>
         <Input
           id="post-title"
           value={title}
@@ -176,9 +182,9 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
         />
         <div className="flex items-center justify-between">
           {fieldErrors.title ? (
-            <p className="text-xs text-danger">{fieldErrors.title[0]}</p>
+            <p className="text-caption text-danger">{fieldErrors.title[0]}</p>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-caption text-muted-foreground">
               {kind === "tip"
                 ? "Buat judul yang deskriptif agar mudah ditemukan."
                 : "Jelaskan singkat masalah yang ingin ditanyakan."}
@@ -187,7 +193,7 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
           <span
             id="post-title-count"
             className={cn(
-              "shrink-0 text-xs tabular-nums",
+              "shrink-0 text-caption tabular-nums",
               titleLength > 120 ? "text-warning" : "text-muted-foreground",
             )}
           >
@@ -198,9 +204,12 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
 
       {/* Isi Kiriman */}
       <div className="space-y-1.5">
-        <Label htmlFor="post-body" className="text-sm font-semibold text-foreground">
-          Isi Kiriman <span className="text-danger">*</span>
-        </Label>
+        <div className="flex items-baseline justify-between gap-2">
+          <Label htmlFor="post-body" className="text-sm font-semibold text-foreground">
+            Isi Kiriman
+          </Label>
+          <span className="text-caption text-muted-foreground">Wajib</span>
+        </div>
         <Textarea
           id="post-body"
           value={body}
@@ -218,14 +227,14 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
         />
         <div className="flex items-center justify-between">
           {fieldErrors.body ? (
-            <p className="text-xs text-danger">{fieldErrors.body[0]}</p>
+            <p className="text-caption text-danger">{fieldErrors.body[0]}</p>
           ) : (
             <span />
           )}
           <span
             id="post-body-count"
             className={cn(
-              "text-xs tabular-nums",
+              "text-caption tabular-nums",
               bodyLength > 4500 ? "text-warning" : "text-muted-foreground",
             )}
           >
@@ -242,7 +251,9 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
             className="text-sm font-semibold text-foreground"
           >
             Kategori{" "}
-            <span className="text-xs font-normal text-muted-foreground">(opsional)</span>
+            <span className="text-caption font-normal text-muted-foreground">
+              (opsional)
+            </span>
           </Label>
           <div className="relative">
             <select
@@ -268,7 +279,7 @@ export function CreatePostForm({ categories }: CreatePostFormProps) {
               aria-hidden="true"
             />
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             Pilih kategori yang paling sesuai agar kiriman lebih mudah ditemukan.
           </p>
         </div>

@@ -23,7 +23,7 @@ const purchaseInputSchema = z.object({
  */
 export async function startPurchaseNegotiation(
   input: unknown,
-): Promise<ActionResult<{ threadId: string; redirectUrl: string }>> {
+): Promise<ActionResult<{ threadId: string; redirectUrl: string; reused: boolean }>> {
   try {
     // 1. Autentikasi
     const user = await requireOnboardedUser();
@@ -60,7 +60,7 @@ export async function startPurchaseNegotiation(
     // 4. Buat transaksi `negotiating` + ruang obrolan lewat modul transaksi.
     const purchase = await startPurchase({ listingId, quantity });
     if (!purchase.ok) return err(purchase.code, purchase.fieldErrors);
-    const { threadId } = purchase.data;
+    const { threadId, reused } = purchase.data;
     logger.info("marketplace.startPurchaseNegotiation berhasil", {
       listingId,
       buyerId: user.id,
@@ -75,6 +75,7 @@ export async function startPurchaseNegotiation(
     return ok({
       threadId,
       redirectUrl: `/obrolan/${threadId}`,
+      reused,
     });
   } catch (error) {
     if (error instanceof AppError) {

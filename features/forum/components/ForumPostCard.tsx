@@ -6,9 +6,9 @@ import {
   Lightbulb,
   HelpCircle,
   MessageSquare,
-  Bot,
+  Info,
   CheckCircle2,
-  ThumbsUp,
+  ArrowBigUp,
   MapPin,
   Clock,
 } from "lucide-react";
@@ -19,18 +19,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { TrustScore } from "@/components/shared/TrustScore";
 import { RelativeTime } from "@/components/shared/RelativeTime";
 import { cn } from "@/lib/utils";
+import { initialsOf } from "@/lib/profile";
 
 interface ForumPostCardProps {
   post: ForumPostSummary;
 }
 
 function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(name);
 }
 
 export function ForumPostCard({ post }: ForumPostCardProps) {
@@ -68,7 +64,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
   const isTip = post.kind === "tip";
 
   return (
-    <article className="group relative rounded-xl border border-border bg-surface p-4 transition-all duration-200 hover:border-border-strong hover:shadow-sm sm:p-5">
+    <article className="group relative rounded-lg border border-border bg-surface p-4 transition-all duration-200 hover:border-border-strong hover:shadow-sm sm:p-5">
       {/* Header Baris Penulis & Badges */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -80,7 +76,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
               {post.author.avatarUrl ? (
                 <AvatarImage src={post.author.avatarUrl} alt={post.author.fullName} />
               ) : null}
-              <AvatarFallback className="bg-brand-50 text-xs font-bold text-primary">
+              <AvatarFallback className="bg-brand-50 text-caption font-bold text-primary">
                 {initials(post.author.fullName)}
               </AvatarFallback>
             </Avatar>
@@ -90,7 +86,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <Link
                 href={post.author.username ? `/profil/${post.author.username}` : "#"}
-                className="truncate text-xs font-semibold text-foreground hover:text-primary sm:text-sm"
+                className="truncate text-caption font-semibold text-foreground hover:text-primary sm:text-sm"
               >
                 {post.author.fullName}
               </Link>
@@ -100,7 +96,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
               />
             </div>
 
-            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-2 text-caption text-muted-foreground">
               {post.author.areaLabel ? (
                 <span className="flex max-w-[120px] items-center gap-0.5 truncate sm:max-w-none">
                   <MapPin className="size-3 shrink-0 text-muted-foreground" />
@@ -119,12 +115,12 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {/* Tipe badge */}
           {isTip ? (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-success/25 bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-success/25 bg-success-soft px-2 py-0.5 text-caption font-medium text-success">
               <Lightbulb className="size-3" />
               <span>Tips Berbagi</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-warning/30 bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-foreground">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm border border-warning/30 bg-warning-soft px-2 py-0.5 text-caption font-medium text-foreground">
               <HelpCircle className="size-3" />
               <span>Tanya Masalah</span>
             </span>
@@ -132,7 +128,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
 
           {/* Kategori */}
           {post.category ? (
-            <span className="inline-flex items-center whitespace-nowrap rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex items-center whitespace-nowrap rounded-md border border-border bg-surface-muted px-2 py-0.5 text-caption font-medium text-muted-foreground">
               {post.category.name}
             </span>
           ) : null}
@@ -142,11 +138,11 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
       {/* Konten Kiriman */}
       <div className="mt-3 space-y-1.5">
         <Link href={`/forum/${post.id}`} className="block focus-visible:outline-none">
-          <h2 className="text-base font-bold text-foreground transition-colors group-hover:text-primary sm:text-lg">
+          <h2 className="text-h3 text-foreground transition-colors group-hover:text-primary">
             {post.title}
           </h2>
         </Link>
-        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+        <p className="line-clamp-2 text-caption leading-relaxed text-muted-foreground sm:text-sm">
           {post.body}
         </p>
       </div>
@@ -154,22 +150,22 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
       {/* Status Penyelesaian & AI */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {post.hasAcceptedAnswer ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-success/25 bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success">
+          <span className="inline-flex items-center gap-1 rounded-md border border-success/25 bg-success-soft px-2 py-0.5 text-caption font-medium text-success">
             <CheckCircle2 className="size-3" />
             Solusi Terpilih
           </span>
         ) : post.state === "answered_by_community" ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-primary">
+          <span className="inline-flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 px-2 py-0.5 text-caption font-medium text-primary">
             <CheckCircle2 className="size-3" />
             Dijawab Warga
           </span>
         ) : post.state === "answered_by_ai" ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-info/25 bg-info-soft px-2 py-0.5 text-[11px] font-medium text-info">
-            <Bot className="size-3" />
+          <span className="inline-flex items-center gap-1 rounded-md border border-info/25 bg-info-soft px-2 py-0.5 text-caption font-medium text-info">
+            <Info className="size-3" />
             Dijawab AI
           </span>
         ) : post.kind === "question" ? (
-          <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-2 py-0.5 text-caption text-muted-foreground">
             Menunggu Bantuan
           </span>
         ) : null}
@@ -184,14 +180,14 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
             onClick={handleToggleVote}
             disabled={isPending}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all",
+              "flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-caption font-medium transition-all",
               upvoted
                 ? "border-primary bg-brand-50 font-semibold text-primary"
                 : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:bg-surface-muted hover:text-foreground",
             )}
             aria-label={`Upvote kiriman (${upvoteCount})`}
           >
-            <ThumbsUp
+            <ArrowBigUp
               className={cn(
                 "size-3.5 transition-transform active:scale-125",
                 upvoted && "fill-primary text-primary",
@@ -202,7 +198,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
 
           <Link
             href={`/forum/${post.id}`}
-            className="flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-muted hover:text-foreground"
+            className="flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1 text-caption font-medium text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-muted hover:text-foreground"
           >
             <MessageSquare className="size-3.5" />
             <span className="text-numeric">{post.commentCount}</span>
@@ -213,7 +209,7 @@ export function ForumPostCard({ post }: ForumPostCardProps) {
         {/* Link Detail Kiriman */}
         <Link
           href={`/forum/${post.id}`}
-          className="text-xs font-semibold text-primary underline-offset-4 hover:underline"
+          className="text-caption font-semibold text-primary underline-offset-4 hover:underline"
         >
           Lihat Diskusi &rarr;
         </Link>

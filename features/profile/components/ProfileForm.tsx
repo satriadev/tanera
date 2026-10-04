@@ -26,18 +26,14 @@ import {
 import { FormField, FormError } from "@/components/shared/FormField";
 import { formatDate } from "@/lib/date";
 import { cn } from "@/lib/utils";
+import { initialsOf } from "@/lib/profile";
 
 interface ProfileFormProps {
   profile: UserProfileDetail;
 }
 
 function initials(fullName: string): string {
-  return fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(fullName);
 }
 
 export function ProfileForm({ profile }: ProfileFormProps) {
@@ -117,22 +113,20 @@ export function ProfileForm({ profile }: ProfileFormProps) {
               {profile.avatarUrl ? (
                 <AvatarImage src={profile.avatarUrl} alt={profile.fullName} />
               ) : null}
-              <AvatarFallback className="bg-brand-50 text-2xl font-semibold text-primary">
+              <AvatarFallback className="bg-brand-50 text-h2 text-primary">
                 {initials(profile.fullName)}
               </AvatarFallback>
             </Avatar>
 
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                  {profile.fullName}
-                </h2>
-                <span className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-primary">
+                <h2 className="text-h2 text-foreground">{profile.fullName}</h2>
+                <span className="inline-flex items-center rounded-sm border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-caption font-medium text-primary">
                   {profile.role === "moderator" ? "Moderator" : "Warga Tanera"}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:text-sm">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted-foreground sm:text-sm">
                 <span className="flex items-center gap-1 font-mono">
                   <AtSign className="size-3.5 text-primary" />
                   {profile.username}
@@ -147,7 +141,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                 </span>
               </div>
 
-              <p className="pt-1 text-xs text-muted-foreground">
+              <p className="pt-1 text-caption text-muted-foreground">
                 Tautan publik:{" "}
                 <span className="font-mono text-muted-foreground">
                   tanera.id/profil/{profile.username}
@@ -161,10 +155,8 @@ export function ProfileForm({ profile }: ProfileFormProps) {
       {/* Formulir Ubah Profil */}
       <Card className="border-border bg-surface shadow-sm">
         <CardHeader className="border-b border-border/80 p-5 sm:p-6">
-          <CardTitle className="text-lg font-bold text-foreground sm:text-xl">
-            Informasi Pribadi
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground sm:text-sm">
+          <CardTitle className="text-h3 text-foreground">Informasi Pribadi</CardTitle>
+          <CardDescription className="text-caption text-muted-foreground sm:text-sm">
             Perbarui data identitas diri dan preferensi pangan yang Anda minati.
           </CardDescription>
         </CardHeader>
@@ -237,11 +229,11 @@ export function ProfileForm({ profile }: ProfileFormProps) {
             <div className="space-y-2.5 pt-2">
               <label className="flex items-center justify-between text-sm font-semibold text-foreground">
                 <span>Kategori Panen yang Diminati</span>
-                <span className="text-xs font-normal text-muted-foreground">
+                <span className="text-caption font-normal text-muted-foreground">
                   {selectedCategories.length} terpilih
                 </span>
               </label>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-caption text-muted-foreground">
                 Pilih hasil bumi atau komoditas yang paling Anda cari untuk mempermudah
                 rekomendasi di katalog.
               </p>
@@ -255,7 +247,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
                       type="button"
                       onClick={() => toggleCategory(cat.id)}
                       className={cn(
-                        "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
+                        "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-caption font-medium transition-all",
                         isSelected
                           ? "bg-primary text-primary-foreground shadow-sm ring-2 ring-primary/20"
                           : "border border-border bg-surface-muted text-foreground hover:bg-surface-muted/80",
@@ -270,7 +262,7 @@ export function ProfileForm({ profile }: ProfileFormProps) {
             </div>
 
             {/* Catatan Privasi */}
-            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-muted p-3.5 text-xs text-muted-foreground">
+            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-muted p-3.5 text-caption text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div>
                 Username (

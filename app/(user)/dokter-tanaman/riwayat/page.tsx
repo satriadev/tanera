@@ -13,7 +13,7 @@ import { DiagnosisHistoryCard } from "@/features/plant-doctor";
 import { requireUserPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
-  title: "Riwayat Dokter Tanaman | Tanera",
+  title: "Riwayat Dokter Tanaman",
   description:
     "Daftar riwayat pemeriksaan penyakit tanaman dan kualitas panen Anda di Tanera.",
 };

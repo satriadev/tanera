@@ -48,7 +48,7 @@ export function ForgotPasswordForm() {
             <p className="text-body-strong">Tautan reset sudah dikirim</p>
             <p className="text-sm text-muted-foreground">
               Kami mengirim tautan ke <span className="text-body-strong">{sentTo}</span>.
-              Buka tautan itu untuk membuat password baru. Tautan berlaku 1 jam.
+              Buka tautan itu untuk membuat kata sandi baru. Tautan berlaku 1 jam.
             </p>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function ForgotPasswordForm() {
         id="email"
         label="Email"
         required
-        help="Kami akan mengirim tautan untuk membuat password baru."
+        help="Kami akan mengirim tautan untuk membuat kata sandi baru."
         error={errors.email?.message}
       >
         <Input

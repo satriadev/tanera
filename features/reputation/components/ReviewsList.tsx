@@ -14,14 +14,10 @@ import { TrustScore } from "@/components/shared/TrustScore";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { cn } from "@/lib/utils";
 import type { PublicReview } from "../types";
+import { initialsOf } from "@/lib/profile";
 
 function initials(fullName: string): string {
-  return fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(fullName);
 }
 
 /** Menampilkan 1–5 bintang (warna + teks, bukan hanya ikon). */

@@ -5,7 +5,7 @@ import { listForumCategories, CreatePostForm } from "@/features/forum";
 import { requireUserPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
-  title: "Buat Kiriman · Forum Komunitas Tanera",
+  title: "Buat Kiriman · Forum",
   description:
     "Bagikan tips berkebun, tanya masalah budidaya, atau diskusikan pengalaman bertani Anda bersama warga prosumer Tanera.",
   robots: { index: false },
@@ -33,9 +33,7 @@ export default async function ForumBaruPage() {
             <PenLine className="size-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Buat Kiriman
-            </h1>
+            <h1 className="text-h1 text-foreground">Buat Kiriman</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Bagikan pengetahuan atau tanyakan kendala Anda kepada sesama warga prosumer.
             </p>
@@ -45,7 +43,7 @@ export default async function ForumBaruPage() {
 
       {/* Panduan singkat */}
       <div className="rounded-lg border border-border bg-surface-muted px-4 py-3">
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <p className="text-caption leading-relaxed text-muted-foreground">
           <span className="font-semibold text-foreground">Tips kiriman yang baik:</span>{" "}
           Tulis judul yang jelas dan spesifik. Sertakan kondisi tanaman, gejala yang
           muncul, dan apa yang sudah dicoba. Kiriman yang detail mendapat respons lebih
@@ -54,7 +52,7 @@ export default async function ForumBaruPage() {
       </div>
 
       {/* Form */}
-      <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
         <CreatePostForm categories={categories} />
       </div>
     </div>

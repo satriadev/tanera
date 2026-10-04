@@ -95,7 +95,13 @@ export function PurchaseDialog({
         return;
       }
 
-      toast.success("Ruang kesepakatan berhasil dibuka.");
+      if (result.data.reused) {
+        toast.info(
+          "Anda masih punya transaksi berjalan untuk panen ini. Ubah jumlahnya lewat kesepakatan di ruang obrolan.",
+        );
+      } else {
+        toast.success("Ruang kesepakatan berhasil dibuka.");
+      }
       onClose();
       router.push(result.data.redirectUrl);
     });

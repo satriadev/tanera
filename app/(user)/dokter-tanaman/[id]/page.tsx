@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/date";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: "Hasil Pemeriksaan | Dokter Tanaman Tanera",
+    title: "Hasil Pemeriksaan · Dokter Tanaman",
     description:
       "Detail hasil diagnosis penyakit tanaman atau penilaian kualitas panen dari AI Tanera.",
   };

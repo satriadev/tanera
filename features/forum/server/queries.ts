@@ -126,8 +126,12 @@ export async function listForumPosts(
         .select("post_id")
         .order("weekly_upvotes", { ascending: false })
         .limit(100);
-      weeklyRank = new Map((hits ?? []).map((h, i) => [h.post_id, i]));
-      query = query.in("id", [...weeklyRank.keys()]);
+      const rank = new Map<string, number>();
+      (hits ?? []).forEach((h, i) => {
+        if (h.post_id) rank.set(h.post_id, i);
+      });
+      weeklyRank = rank;
+      query = query.in("id", [...rank.keys()]);
     } else {
       // Default: terbaru
       query = query.order("created_at", { ascending: false });
@@ -182,41 +186,62 @@ export async function getWeeklyHits(limit: number = 5): Promise<ForumWeeklyHit[]
   try {
     const supabase = await createClient();
 
-    // 1. Coba ambil dari materialized view forum_weekly_hits
+    // Tanpa fallback ke `upvote_count` total: FRM-07 menuntut upvote 7 hari
+    // terakhir, bukan sepanjang waktu. View kosong → keadaan kosong.
     const { data: hits, error } = await supabase
       .from("forum_weekly_hits")
-      .select(
-        `
-        post_id,
-        weekly_upvotes,
-        forum_posts:post_id (
-          title,
-          kind,
-          comment_count,
-          created_at,
-          profiles:author_id (
-            full_name,
-            username
-          ),
-          categories:category_id (
-            name
-          )
-        )
-      `,
-      )
+      .select("post_id, weekly_upvotes")
       .order("weekly_upvotes", { ascending: false })
       .limit(limit);
 
-    if (!error && hits) {
-      return hits.map((h) =>
-        mapWeeklyHitRow(h as unknown as Parameters<typeof mapWeeklyHitRow>[0]),
-      );
+    if (error || !hits) {
+      if (error) logger.warn("forum.weeklyHits gagal", { code: error.code });
+      return [];
     }
 
-    // Tanpa fallback ke `upvote_count` total: FRM-07 menuntut upvote 7 hari
-    // terakhir, bukan sepanjang waktu. View kosong → keadaan kosong.
-    if (error) logger.warn("forum.weeklyHits gagal", { code: error.code });
-    return [];
+    const postIds = hits.flatMap((h) => (h.post_id ? [h.post_id] : []));
+    if (postIds.length === 0) return [];
+
+    // Materialized view tidak punya foreign key, jadi PostgREST tidak bisa
+    // meng-embed `forum_posts` darinya. Detail kiriman diambil terpisah.
+    const { data: posts, error: postsError } = await supabase
+      .from("forum_posts")
+      .select(
+        `
+        id,
+        title,
+        kind,
+        comment_count,
+        created_at,
+        profiles:author_id (
+          full_name,
+          username
+        ),
+        categories:category_id (
+          name
+        )
+      `,
+      )
+      .in("id", postIds);
+
+    if (postsError || !posts) {
+      if (postsError) logger.warn("forum.weeklyHits gagal", { code: postsError.code });
+      return [];
+    }
+
+    const postById = new Map(posts.map((p) => [p.id, p]));
+    // Kiriman yang tidak terbaca (mis. disembunyikan moderator) dilewati.
+    return hits.flatMap((h) => {
+      const post = h.post_id ? postById.get(h.post_id) : undefined;
+      if (!post || !h.post_id) return [];
+      return [
+        mapWeeklyHitRow({
+          post_id: h.post_id,
+          weekly_upvotes: Number(h.weekly_upvotes) || 0,
+          forum_posts: post,
+        }),
+      ];
+    });
   } catch {
     return [];
   }

@@ -42,7 +42,7 @@ export function UpdatePasswordForm() {
 
       <FormField
         id="password"
-        label="Password baru"
+        label="Kata sandi baru"
         required
         help="Minimal 8 karakter."
         error={errors.password?.message}
@@ -58,7 +58,7 @@ export function UpdatePasswordForm() {
 
       <FormField
         id="passwordConfirmation"
-        label="Ulangi password baru"
+        label="Ulangi kata sandi baru"
         required
         error={errors.passwordConfirmation?.message}
       >
@@ -72,7 +72,7 @@ export function UpdatePasswordForm() {
       </FormField>
 
       <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
-        {isSubmitting ? "Menyimpan…" : "Simpan password baru"}
+        {isSubmitting ? "Menyimpan…" : "Simpan kata sandi baru"}
       </Button>
     </form>
   );

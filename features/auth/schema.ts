@@ -20,14 +20,14 @@ const password = z
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, "Masukkan password Anda"),
+  password: z.string().min(1, "Masukkan kata sandi Anda"),
 });
 
 export const signUpSchema = z
   .object({
     email,
     password,
-    passwordConfirmation: z.string().min(1, "Ulangi password Anda"),
+    passwordConfirmation: z.string().min(1, "Ulangi kata sandi Anda"),
     // `boolean` + refine, bukan `literal(true)`: tipenya tetap `boolean`
     // sehingga nilai awal `false` di form tidak butuh pemaksaan tipe.
     acceptTerms: z
@@ -36,7 +36,7 @@ export const signUpSchema = z
   })
   .refine((data) => data.password === data.passwordConfirmation, {
     path: ["passwordConfirmation"],
-    message: "Password dan ulangannya belum sama",
+    message: "Kata sandi dan ulangannya belum sama",
   });
 
 export const forgotPasswordSchema = z.object({ email });
@@ -44,11 +44,11 @@ export const forgotPasswordSchema = z.object({ email });
 export const updatePasswordSchema = z
   .object({
     password,
-    passwordConfirmation: z.string().min(1, "Ulangi password baru Anda"),
+    passwordConfirmation: z.string().min(1, "Ulangi kata sandi baru Anda"),
   })
   .refine((data) => data.password === data.passwordConfirmation, {
     path: ["passwordConfirmation"],
-    message: "Password dan ulangannya belum sama",
+    message: "Kata sandi dan ulangannya belum sama",
   });
 
 export type LoginInput = z.infer<typeof loginSchema>;

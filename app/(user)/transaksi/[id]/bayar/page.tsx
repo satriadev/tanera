@@ -135,8 +135,9 @@ export default async function PaymentPage({
             pembayaran Midtrans.
           </p>
           {!env.isProduction ? (
-            <Alert tone="info" title="Mode pengembangan">
-              Pembayaran disimulasikan tanpa gateway: dana langsung tercatat ditahan.
+            <Alert tone="info" title="Mode sandbox">
+              Pembayaran memakai sandbox Midtrans, tanpa uang sungguhan. Status baru
+              berubah setelah notifikasi Midtrans diterima atau rekonsiliasi berjalan.
             </Alert>
           ) : null}
         </aside>

@@ -4,7 +4,7 @@ import { ForgotPasswordForm } from "@/features/auth";
 import { redirectIfAuthenticated } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
-  title: "Lupa password",
+  title: "Lupa kata sandi",
   robots: { index: false },
 };
 
@@ -14,7 +14,7 @@ export default async function LupaPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-h3 text-foreground">Atur ulang password</h1>
+        <h1 className="text-h3 text-foreground">Atur ulang kata sandi</h1>
         <p className="text-sm text-muted-foreground">
           Masukkan email yang terdaftar. Kami akan mengirimkan tautan untuk membuat
           password baru.

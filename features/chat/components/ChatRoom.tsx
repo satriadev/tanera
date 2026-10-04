@@ -16,6 +16,8 @@ import { useThreadMessages } from "../hooks/useThreadMessages";
 import { sendMessage } from "../server/actions";
 import type { ChatMessage, ChatThreadDetail } from "../types";
 import { dayKey } from "../utils";
+import { Alert } from "@/components/ui/Alert";
+
 import { ChatComposer } from "./ChatComposer";
 import { MessageItem } from "./MessageItem";
 
@@ -33,9 +35,12 @@ import { MessageItem } from "./MessageItem";
 export function ChatRoom({
   thread,
   aside,
+  blockedNotice = null,
 }: {
   thread: ChatThreadDetail;
   aside: React.ReactNode;
+  /** AUTH-10: bila diisi, kolom tulis diganti pemberitahuan ini. */
+  blockedNotice?: string | null;
 }) {
   const { messages, setMessages, append, counterpartReadAt, online } = useThreadMessages(
     thread.id,
@@ -45,17 +50,27 @@ export function ChatRoom({
   const [showContext, setShowContext] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const firstScroll = useRef(true);
+  const lastMessage = messages[messages.length - 1];
 
-  // Gulir ke pesan terbaru saat dibuka, dan saat pesan baru datang selama
-  // pengguna masih berada di dekat bawah halaman.
+  // Gulir ke pesan terbaru saat dibuka, saat pengguna sendiri mengirim, dan
+  // saat pesan baru datang selama pengguna masih di dekat bawah halaman.
+  // Jarak diukur tanpa tinggi pesan yang baru dirender — kalau tidak, pesan
+  // panjang membuat pengguna yang sudah di bawah dianggap "jauh".
   useEffect(() => {
-    const nearBottom =
-      window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
-    if (firstScroll.current || nearBottom) {
-      bottomRef.current?.scrollIntoView({ block: "end" });
+    const newestHeight =
+      bottomRef.current?.previousElementSibling?.lastElementChild?.getBoundingClientRect()
+        .height;
+    const distance =
+      document.documentElement.scrollHeight -
+      (window.innerHeight + window.scrollY) -
+      (newestHeight ?? 0);
+    if (firstScroll.current || lastMessage?.fromViewer || distance <= 240) {
+      // Dasar dokumen, bukan `bottomRef`: kotak tulis `sticky` di bawahnya
+      // akan menutupi pesan terakhir bila hanya penanda yang digulir ke tepi.
+      window.scrollTo({ top: document.documentElement.scrollHeight });
       firstScroll.current = false;
     }
-  }, [messages.length]);
+  }, [messages.length, lastMessage?.fromViewer]);
 
   async function deliver(localId: string, input: { body: string; image: string | null }) {
     const result = await sendMessage({ threadId: thread.id, ...input }).catch(() => null);
@@ -192,7 +207,13 @@ export function ChatRoom({
           <div ref={bottomRef} />
 
           <div className="sticky bottom-bottomnav z-dropdown -mx-4 md:-mx-6 lg:bottom-0 lg:mx-0">
-            <ChatComposer onSend={handleSend} />
+            {blockedNotice ? (
+              <Alert tone="warning" title="Pesan tidak dapat dikirim">
+                {blockedNotice}
+              </Alert>
+            ) : (
+              <ChatComposer onSend={handleSend} />
+            )}
           </div>
         </div>
       </section>

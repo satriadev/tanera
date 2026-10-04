@@ -6,6 +6,29 @@ import { logger } from "@/lib/logger";
 import { mapRowToOwnListing } from "./mappers";
 import type { OwnListing } from "../types";
 
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * BR-09: `barter_reference_value` tidak dapat dibaca langsung dari tabel —
+ * pemilik mengambilnya lewat `own_listing_barter_values()`.
+ */
+async function ownBarterValues(
+  supabase: ServerClient,
+  listingIds: string[],
+): Promise<Map<string, number | null>> {
+  const values = new Map<string, number | null>();
+  if (listingIds.length === 0) return values;
+  const { data, error } = await supabase.rpc("own_listing_barter_values", {
+    p_listing_ids: listingIds,
+  });
+  if (error) {
+    logger.error("listing.ownBarterValues error", { error: error.message });
+    throw new AppError("UNKNOWN");
+  }
+  for (const row of data ?? []) values.set(row.id, row.barter_reference_value);
+  return values;
+}
+
 /**
  * Daftar listing milik pengguna yang sedang masuk.
  * Kolom disebut eksplisit — tidak ada select("*") (BR-09).
@@ -25,7 +48,6 @@ export async function listMyListings(userId: string): Promise<OwnListing[]> {
       quantity_reserved,
       trade_mode,
       price_per_unit,
-      barter_reference_value,
       harvest_date,
       status,
       created_at,
@@ -45,9 +67,15 @@ export async function listMyListings(userId: string): Promise<OwnListing[]> {
     throw new AppError("UNKNOWN");
   }
 
-  return (data ?? []).map((row) =>
+  const rows = data ?? [];
+  const barterValues = await ownBarterValues(
+    supabase,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) =>
     mapRowToOwnListing({
       ...row,
+      barter_reference_value: barterValues.get(row.id) ?? null,
       images: row.listing_images ?? [],
     } as unknown as Parameters<typeof mapRowToOwnListing>[0]),
   );
@@ -75,7 +103,6 @@ export async function getOwnListing(
       quantity_reserved,
       trade_mode,
       price_per_unit,
-      barter_reference_value,
       harvest_date,
       status,
       created_at,
@@ -97,8 +124,10 @@ export async function getOwnListing(
     throw new AppError("UNKNOWN");
   }
 
+  const barterValues = await ownBarterValues(supabase, [data.id]);
   return mapRowToOwnListing({
     ...data,
+    barter_reference_value: barterValues.get(data.id) ?? null,
     images: data.listing_images ?? [],
   } as unknown as Parameters<typeof mapRowToOwnListing>[0]);
 }

@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, MapPin, Star } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Money } from "@/components/shared/Money";
 import { ReportButton } from "@/features/moderation";
+import { ALL_BADGES } from "@/features/reputation";
 import type { PriceRange } from "@/components/shared/PriceEstimate";
 import { Quantity } from "@/components/shared/Quantity";
 import { Distance } from "@/components/shared/Distance";
@@ -14,6 +15,8 @@ import { ListingGallery } from "./ListingGallery";
 import { MarketEstimate } from "./MarketEstimate";
 import { ListingActionButtons } from "./ListingActionButtons";
 import type { MarketplaceDetail } from "../types";
+import { initialsOf } from "@/lib/profile";
+import { formatDate } from "@/lib/date";
 
 export function ListingDetailView({
   listing,
@@ -25,6 +28,11 @@ export function ListingDetailView({
   /** Rentang harga pasar kategori — null bila belum ada data. */
   priceRange: PriceRange | null;
 }) {
+  // `Warga Baru` sudah ditampilkan TrustScoreCompact (AUTH-09).
+  const badgeNames = ALL_BADGES.filter(
+    (b) => b.code !== "new_resident" && listing.supplier.badges.includes(b.code),
+  ).map((b) => b.name);
+
   return (
     <article className="space-y-6">
       {/* Tombol Kembali */}
@@ -94,7 +102,7 @@ export function ListingDetailView({
             {listing.harvestDate && (
               <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-3 text-caption text-muted-foreground">
                 <Calendar className="size-3.5" aria-hidden="true" />
-                <span>Panen pada: {listing.harvestDate}</span>
+                <span>Panen pada {formatDate(listing.harvestDate)}</span>
               </div>
             )}
           </div>
@@ -118,7 +126,7 @@ export function ListingDetailView({
                     <AvatarImage src={listing.supplier.avatarUrl} alt="" />
                   )}
                   <AvatarFallback className="bg-surface-brand text-body font-semibold text-surface-brand-foreground">
-                    {listing.supplier.fullName.slice(0, 2).toUpperCase()}
+                    {initialsOf(listing.supplier.fullName)}
                   </AvatarFallback>
                 </Avatar>
 
@@ -132,6 +140,18 @@ export function ListingDetailView({
                       completedTransactions={listing.supplier.completedTransactions}
                     />
                   </div>
+                  {badgeNames.length > 0 ? (
+                    <ul
+                      className="mt-1 flex flex-wrap gap-1"
+                      aria-label="Lencana penjual"
+                    >
+                      {badgeNames.map((name) => (
+                        <li key={name}>
+                          <Badge>{name}</Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
               </Link>
             </div>
@@ -160,7 +180,7 @@ export function ListingDetailView({
           {/* Ulasan Pembeli */}
           <div className="space-y-3 border-t border-border pt-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-h3">Ulasan Pembeli</h3>
+              <h3 className="text-h3">Ulasan untuk Penjual</h3>
               <span className="text-caption text-muted-foreground">
                 {listing.reviews.length} ulasan
               </span>
@@ -168,7 +188,7 @@ export function ListingDetailView({
 
             {listing.reviews.length === 0 ? (
               <p className="text-caption text-muted-foreground">
-                Belum ada ulasan untuk panen ini.
+                Penjual ini belum menerima ulasan.
               </p>
             ) : (
               <div className="space-y-3">

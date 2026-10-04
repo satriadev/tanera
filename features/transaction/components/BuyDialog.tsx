@@ -24,6 +24,7 @@ import { ESCROW_EXPLAINER } from "@/lib/copy";
 import { startPurchaseSchema } from "../schema";
 import { startPurchase } from "../server/actions";
 import type { PurchaseListing } from "../types";
+import { toast } from "sonner";
 
 /**
  * Dialog `Beli` — MKT-08: kuantitas → ringkasan harga → ruang negosiasi.
@@ -81,6 +82,11 @@ export function BuyDialog({
       if (!result.ok) {
         setFormError(result.message);
         return;
+      }
+      if (result.data.reused) {
+        toast.info(
+          "Anda masih punya transaksi berjalan untuk panen ini. Ubah jumlahnya lewat kesepakatan di ruang obrolan.",
+        );
       }
       router.push(`/obrolan/${result.data.threadId}`);
     });

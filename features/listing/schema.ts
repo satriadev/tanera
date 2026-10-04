@@ -52,9 +52,17 @@ export const listingFormSchema = z
       .positive("Nilai acuan harus lebih dari nol")
       .optional()
       .nullable(),
+    // Opsional: field tanggal kosong mengirim "" — bukan galat.
     harvestDate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal tidak valid (YYYY-MM-DD)")
+      .union([
+        z
+          .string()
+          .regex(
+            /^\d{4}-\d{2}-\d{2}$/,
+            "Tanggal panen tidak valid. Pilih dari kalender.",
+          ),
+        z.literal(""),
+      ])
       .optional()
       .nullable(),
     /** Path di storage — sudah diunggah sebelum submit form */
@@ -97,3 +105,11 @@ export const imageFileSchema = z
     (f) => f.size <= IMAGE_MAX_BYTES,
     "Ukuran berkas melebihi 2 MB. Coba foto dengan resolusi lebih kecil.",
   );
+
+/** MKT-15 — pemeriksaan foto listing oleh AI (opsional, non-blokir). */
+export const checkListingPhotoSchema = z.object({
+  imagePath: z.string().min(1).max(500),
+  title: z.string().trim().max(120),
+  categoryId: z.uuid().nullable(),
+  description: z.string().max(2000),
+});

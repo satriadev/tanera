@@ -68,7 +68,7 @@ export function SignUpForm() {
 
         <FormField
           id="password"
-          label="Password"
+          label="Kata sandi"
           help="Minimal 8 karakter."
           error={errors.password?.message}
         >
@@ -83,7 +83,7 @@ export function SignUpForm() {
 
         <FormField
           id="passwordConfirmation"
-          label="Ulangi password"
+          label="Ulangi kata sandi"
           error={errors.passwordConfirmation?.message}
         >
           <Input

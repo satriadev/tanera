@@ -6,7 +6,7 @@ import { isOnboarded } from "@/lib/auth/session";
 import { OnboardingWizard } from "@/features/onboarding";
 
 export const metadata: Metadata = {
-  title: "Lengkapi Profil Onboarding | Tanera",
+  title: "Lengkapi Profil Onboarding",
   description:
     "Lengkapi profil Anda untuk mulai terhubung dan bertransaksi di ekosistem pangan lokal Tanera.",
   robots: { index: false },

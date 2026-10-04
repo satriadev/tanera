@@ -3,14 +3,17 @@
 import { createHash } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 
 import { requireOnboardedUser } from "@/lib/auth/guards";
+import { callCronRoute } from "@/lib/cron";
 import { assessBarter, lineValue } from "@/lib/barter";
 import { serverEnv } from "@/lib/config/env";
 import { serviceFee } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
+import { nullableArg } from "@/lib/supabase/rpcArgs";
 import { loadTradeData, type TradeData } from "@/lib/trade/data";
 import { rpcErrorCode } from "@/lib/trade/helpers";
 import { err, ok, type ActionResult } from "@/lib/result";
@@ -111,6 +114,7 @@ function buildTerms(
         quantity: chosen.quantity,
         valuePerUnit: item.reference_value_per_unit_snapshot,
       }),
+      ...(item.inventory_item_id ? { inventoryItemId: item.inventory_item_id } : {}),
     });
   }
   if (buyerSide.length === 0) return err("BARTER_EMPTY_OFFER");
@@ -221,13 +225,13 @@ export async function saveAgreement(
     p_transaction_id: tx.id,
     p_terms: built.data.terms,
     p_delivery_method: data.deliveryMethod,
-    p_scheduled_at: toScheduledIso(data.scheduledDate, data.scheduledTime),
+    p_scheduled_at: nullableArg(toScheduledIso(data.scheduledDate, data.scheduledTime)),
     p_note: data.note,
-    p_quantity: totals.quantity,
-    p_unit_price: totals.unitPrice,
+    p_quantity: nullableArg(totals.quantity),
+    p_unit_price: nullableArg(totals.unitPrice),
     p_total_amount: totals.totalAmount,
     p_service_fee: totals.serviceFee,
-    p_balance_payer_id: terms.balancePayment?.payerId ?? null,
+    p_balance_payer_id: terms.balancePayment?.payerId,
   });
   const result = (rows as { agreement_id: string; version: number }[] | null)?.[0];
   if (error || !result) {
@@ -296,6 +300,20 @@ export async function signAgreement(
         "23001": "AGREEMENT_SUPERSEDED",
       }),
     );
+  }
+
+  // Barter tanpa penyeimbang langsung masuk `Diproses` saat terkunci — tanpa
+  // `Mulai Proses` yang biasanya memicu Saran Logistik AI. Picu di sini agar
+  // tidak menunggu cron harian.
+  if (state === "locked") {
+    const { data: deliveries } = await supabase
+      .from("deliveries")
+      .select("id")
+      .eq("transaction_id", tx.id)
+      .eq("status", "preparing");
+    for (const delivery of deliveries ?? []) {
+      after(() => callCronRoute(`/api/cron/logistics-advice?deliveryId=${delivery.id}`));
+    }
   }
 
   revalidatePath(`/transaksi/${tx.id}`, "layout"); // 5

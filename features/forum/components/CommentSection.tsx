@@ -2,9 +2,8 @@
 
 import * as React from "react";
 import {
-  ThumbsUp,
+  ArrowBigUp,
   CheckCircle2,
-  Bot,
   CornerDownRight,
   Loader2,
   AlertCircle,
@@ -23,6 +22,7 @@ import {
   addForumCommentAction,
   acceptForumAnswerAction,
 } from "../server/actions";
+import { initialsOf } from "@/lib/profile";
 
 interface CommentSectionProps {
   postId: string;
@@ -34,12 +34,7 @@ interface CommentSectionProps {
 }
 
 function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(name);
 }
 
 /* ── Kotak balas / komentar baru ─────────────────────────────────────────── */
@@ -106,7 +101,7 @@ function CommentBox({
         aria-label="Isi komentar"
       />
       {error && (
-        <p className="flex items-center gap-1.5 text-xs text-danger">
+        <p className="flex items-center gap-1.5 text-caption text-danger">
           <AlertCircle className="size-3.5" aria-hidden="true" />
           {error}
         </p>
@@ -114,7 +109,7 @@ function CommentBox({
       <div className="flex items-center justify-between">
         <span
           className={cn(
-            "text-xs tabular-nums",
+            "text-caption tabular-nums",
             body.length > 1800 ? "text-warning" : "text-muted-foreground",
           )}
         >
@@ -223,7 +218,7 @@ function CommentItem({
     >
       <div
         className={cn(
-          "rounded-xl border p-3.5 transition-colors sm:p-4",
+          "rounded-lg border p-3.5 transition-colors sm:p-4",
           isAccepted ? "border-primary/30 bg-brand-50" : "border-border bg-surface",
           comment.isAiGenerated && "border-info/30 bg-info/5",
         )}
@@ -238,13 +233,13 @@ function CommentItem({
                   alt={comment.author.fullName}
                 />
               )}
-              <AvatarFallback className="bg-brand-50 text-xs font-bold text-primary">
+              <AvatarFallback className="bg-brand-50 text-caption font-bold text-primary">
                 {comment.isAiGenerated ? "AI" : initials(comment.author.fullName)}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="text-xs font-semibold text-foreground sm:text-sm">
+                <span className="text-caption font-semibold text-foreground sm:text-sm">
                   {comment.isAiGenerated ? "Tanera AI" : comment.author.fullName}
                 </span>
                 {!comment.isAiGenerated && (
@@ -253,14 +248,8 @@ function CommentItem({
                     className="origin-left scale-90"
                   />
                 )}
-                {comment.isAiGenerated && (
-                  <span className="inline-flex items-center gap-1 rounded-sm border border-info/30 bg-info/10 px-1.5 py-0.5 text-[10px] font-medium text-info">
-                    <Bot className="size-3" />
-                    AI
-                  </span>
-                )}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-caption text-muted-foreground">
                 <RelativeTime value={comment.createdAt} variant="smart" />
               </p>
             </div>
@@ -268,7 +257,7 @@ function CommentItem({
 
           {/* Badge Jawaban Terpilih */}
           {isAccepted && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/30 bg-brand-50 px-2 py-1 text-[11px] font-semibold text-primary">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary/30 bg-brand-50 px-2 py-1 text-caption font-semibold text-primary">
               <CheckCircle2 className="size-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Jawaban Terpilih</span>
             </span>
@@ -295,14 +284,14 @@ function CommentItem({
             disabled={isPendingVote || !currentUserId}
             aria-label={`Upvote komentar (${upvoteCount})`}
             className={cn(
-              "flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-all",
+              "flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-caption font-medium transition-all",
               upvoted
                 ? "border-primary bg-brand-50 text-primary"
                 : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
               (!currentUserId || isPendingVote) && "cursor-not-allowed opacity-50",
             )}
           >
-            <ThumbsUp
+            <ArrowBigUp
               className={cn(
                 "size-3.5 transition-transform active:scale-110",
                 upvoted && "fill-primary",
@@ -316,7 +305,7 @@ function CommentItem({
             <button
               type="button"
               onClick={() => setShowReplyBox((v) => !v)}
-              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-medium text-muted-foreground transition-all hover:border-border-strong hover:text-foreground"
+              className="flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1 text-caption font-medium text-muted-foreground transition-all hover:border-border-strong hover:text-foreground"
             >
               <CornerDownRight className="size-3.5" aria-hidden="true" />
               Balas
@@ -337,7 +326,7 @@ function CommentItem({
               onClick={handleAccept}
               disabled={isPendingAccept}
               className={cn(
-                "ml-auto flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-all",
+                "ml-auto flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-caption font-medium transition-all",
                 isAccepted
                   ? "border-primary/40 bg-brand-50 text-primary hover:bg-brand-100"
                   : "border-dashed border-border bg-surface text-muted-foreground hover:border-primary/50 hover:text-primary",
@@ -397,7 +386,7 @@ export function CommentSection({
 }: CommentSectionProps) {
   return (
     <section aria-label="Komentar" className="space-y-4">
-      <h2 className="text-base font-bold text-foreground sm:text-lg">
+      <h2 className="text-h3 text-foreground">
         {comments.length > 0
           ? `${comments.reduce((acc, c) => acc + 1 + c.replies.length, 0)} Komentar`
           : "Belum Ada Komentar"}
@@ -405,8 +394,8 @@ export function CommentSection({
 
       {/* Form komentar baru */}
       {currentUserId ? (
-        <div className="rounded-xl border border-border bg-surface p-4">
-          <p className="mb-3 text-xs font-semibold text-muted-foreground">
+        <div className="rounded-lg border border-border bg-surface p-4">
+          <p className="mb-3 text-caption font-semibold text-muted-foreground">
             Tulis komentar Anda
           </p>
           <CommentBox
@@ -415,7 +404,7 @@ export function CommentSection({
           />
         </div>
       ) : (
-        <div className="rounded-xl border border-border bg-surface-muted px-4 py-5 text-center text-sm text-muted-foreground">
+        <div className="rounded-lg border border-border bg-surface-muted px-4 py-5 text-center text-sm text-muted-foreground">
           <a href="/auth/masuk" className="font-semibold text-primary hover:underline">
             Masuk
           </a>{" "}
@@ -439,7 +428,7 @@ export function CommentSection({
           ))}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-border py-10 text-center">
+        <div className="rounded-lg border border-dashed border-border py-10 text-center">
           <p className="text-sm text-muted-foreground">
             Jadilah yang pertama memberi komentar.
           </p>

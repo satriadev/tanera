@@ -5,15 +5,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { TrustScore } from "@/components/shared/TrustScore";
 import { cn } from "@/lib/utils";
 import type { UserSummary } from "@/types/domain";
+import { initialsOf } from "@/lib/profile";
 
 /** Inisial dari nama, maksimum dua huruf. */
 function initials(fullName: string): string {
-  return fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(fullName);
 }
 
 /**

@@ -16,12 +16,12 @@ export async function generateMetadata(props: {
 
   if (!listing) {
     return {
-      title: "Panen Tidak Ditemukan | Tanera",
+      title: "Panen Tidak Ditemukan",
     };
   }
 
   return {
-    title: `${listing.title} | Tanera`,
+    title: `${listing.title}`,
     description:
       listing.description ||
       `Panen ${listing.title} dari ${listing.supplier.fullName} di ${listing.areaLabel || "Tanera"}.`,

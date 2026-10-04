@@ -29,7 +29,8 @@ export type ListingPreview = {
   tradeMode: TradeMode;
   pricePerUnit: number | null;
   areaLabel: string;
-  distanceM: number;
+  /** Kosong bila pengunjung tidak punya titik (mis. landing tanpa sesi). */
+  distanceM: number | null;
   supplierName: string;
   supplierTrustScore: number;
   /**
@@ -46,19 +47,12 @@ export function ListingPreviewCard({
   className,
 }: {
   listing: ListingPreview;
-  href?: string;
+  /** `null` = pratinjau, tidak dapat diklik (mis. di formulir listing). */
+  href?: string | null;
   className?: string;
 }) {
-  return (
-    <Link
-      href={href ?? `/jelajah/${listing.id}`}
-      className={cn(
-        "group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-shadow",
-        "hover:border-border-strong hover:shadow-sm",
-        "focus-visible:outline-none",
-        className,
-      )}
-    >
+  const body = (
+    <>
       {/* Foto panen. Kotak penanda muncul selama `imagePath` masih kosong —
           lihat components/shared/ImageSlot.tsx. */}
       <ImageSlot
@@ -81,19 +75,45 @@ export function ListingPreviewCard({
         {listing.pricePerUnit !== null ? (
           <Money amount={listing.pricePerUnit} unit={listing.unit} />
         ) : (
-          <span className="text-sm text-muted-foreground">Dibuka untuk barter</span>
+          <span className="text-sm text-muted-foreground">
+            {listing.tradeMode === "barter" ? "Dibuka untuk barter" : "Harga belum diisi"}
+          </span>
         )}
 
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
           <span className="min-w-0">
             <span className="block truncate text-caption">{listing.supplierName}</span>
             <span className="block truncate text-caption text-muted-foreground">
-              {listing.areaLabel} · {formatApproximateDistance(listing.distanceM)}
+              {listing.areaLabel}
+              {listing.distanceM !== null
+                ? ` · ${formatApproximateDistance(listing.distanceM)}`
+                : null}
             </span>
           </span>
           <TrustScore score={listing.supplierTrustScore} />
         </div>
       </div>
+    </>
+  );
+
+  const cardClass = cn(
+    "group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition-shadow",
+    className,
+  );
+
+  if (href === null) {
+    return <div className={cardClass}>{body}</div>;
+  }
+
+  return (
+    <Link
+      href={href ?? `/jelajah/${listing.id}`}
+      className={cn(
+        cardClass,
+        "hover:border-border-strong hover:shadow-sm focus-visible:outline-none",
+      )}
+    >
+      {body}
     </Link>
   );
 }

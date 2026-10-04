@@ -16,7 +16,7 @@ import {
 import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
-  title: "Peta Panen | Tanera",
+  title: "Peta Panen",
   description: "Peta sebaran hasil panen segar terdekat dari tetangga di sekitar Anda.",
 };
 

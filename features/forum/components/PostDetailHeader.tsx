@@ -6,9 +6,9 @@ import {
   Lightbulb,
   HelpCircle,
   MessageSquare,
-  ThumbsUp,
+  ArrowBigUp,
   CheckCircle2,
-  Bot,
+  Info,
   MapPin,
   Clock,
   ChevronLeft,
@@ -21,18 +21,14 @@ import type { ForumPost } from "../types";
 import { ReportButton } from "@/features/moderation";
 
 import { toggleVoteAction } from "../server/actions";
+import { initialsOf } from "@/lib/profile";
 
 interface PostDetailHeaderProps {
   post: ForumPost;
 }
 
 function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(name);
 }
 
 export function PostDetailHeader({ post }: PostDetailHeaderProps) {
@@ -81,54 +77,52 @@ export function PostDetailHeader({ post }: PostDetailHeaderProps) {
       </nav>
 
       {/* Card utama kiriman */}
-      <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
         {/* Badges baris atas */}
         <div className="flex flex-wrap items-center gap-2">
           {isTip ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-success/25 bg-success-soft px-3 py-1 text-xs font-semibold text-success">
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-success/25 bg-success-soft px-3 py-1 text-caption font-semibold text-success">
               <Lightbulb className="size-3.5" aria-hidden="true" />
               Tips Berbagi
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning-soft px-3 py-1 text-xs font-semibold text-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-sm border border-warning/30 bg-warning-soft px-3 py-1 text-caption font-semibold text-foreground">
               <HelpCircle className="size-3.5" aria-hidden="true" />
               Tanya Masalah
             </span>
           )}
 
           {post.category && (
-            <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+            <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-2.5 py-1 text-caption font-medium text-muted-foreground">
               {post.category.name}
             </span>
           )}
 
           {/* Status */}
           {post.acceptedCommentId ? (
-            <span className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-primary">
+            <span className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-brand-50 px-2.5 py-1 text-caption font-semibold text-primary">
               <CheckCircle2 className="size-3.5" />
               Solusi Terpilih
             </span>
           ) : post.state === "answered_by_community" ? (
-            <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-brand-50 px-2.5 py-1 text-xs font-medium text-primary">
+            <span className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-brand-50 px-2.5 py-1 text-caption font-medium text-primary">
               <CheckCircle2 className="size-3.5" />
               Dijawab Warga
             </span>
           ) : post.state === "answered_by_ai" ? (
-            <span className="inline-flex items-center gap-1 rounded-md border border-info/20 bg-info/5 px-2.5 py-1 text-xs font-medium text-info">
-              <Bot className="size-3.5" />
+            <span className="inline-flex items-center gap-1 rounded-md border border-info/20 bg-info/5 px-2.5 py-1 text-caption font-medium text-info">
+              <Info className="size-3.5" />
               Dijawab AI
             </span>
           ) : post.kind === "question" ? (
-            <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-2.5 py-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-2.5 py-1 text-caption text-muted-foreground">
               Menunggu Bantuan
             </span>
           ) : null}
         </div>
 
         {/* Judul */}
-        <h1 className="mt-4 text-xl font-bold leading-snug text-foreground sm:text-2xl">
-          {post.title}
-        </h1>
+        <h1 className="mt-4 text-h1 text-foreground">{post.title}</h1>
 
         {/* Penulis */}
         <div className="mt-4 flex items-center gap-3">
@@ -158,7 +152,7 @@ export function PostDetailHeader({ post }: PostDetailHeaderProps) {
                 className="origin-left scale-90"
               />
             </div>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="flex items-center gap-3 text-caption text-muted-foreground">
               {post.author.areaLabel && (
                 <span className="flex items-center gap-1">
                   <MapPin className="size-3" />
@@ -177,7 +171,7 @@ export function PostDetailHeader({ post }: PostDetailHeaderProps) {
         <div className="my-5 border-t border-border" />
 
         {/* Isi kiriman */}
-        <div className="prose prose-stone max-w-none text-sm leading-relaxed text-foreground sm:text-base">
+        <div className="prose prose-stone max-w-none text-body text-foreground">
           <p className="whitespace-pre-line">{post.body}</p>
         </div>
 
@@ -195,7 +189,7 @@ export function PostDetailHeader({ post }: PostDetailHeaderProps) {
                 : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:bg-surface-muted hover:text-foreground",
             )}
           >
-            <ThumbsUp
+            <ArrowBigUp
               className={cn(
                 "size-4 transition-transform active:scale-125",
                 upvoted && "fill-primary",

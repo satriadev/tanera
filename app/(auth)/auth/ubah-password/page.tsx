@@ -4,7 +4,7 @@ import { UpdatePasswordForm } from "@/features/auth";
 import { requireUserPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
-  title: "Ubah password",
+  title: "Ubah kata sandi",
   robots: { index: false },
 };
 
@@ -14,7 +14,7 @@ export default async function UbahPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-h3 text-foreground">Buat password baru</h1>
+        <h1 className="text-h3 text-foreground">Buat kata sandi baru</h1>
         <p className="text-sm text-muted-foreground">
           Pilih password yang kuat dan aman untuk akun Tanera Anda.
         </p>

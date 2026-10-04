@@ -114,3 +114,10 @@ export function balancingQuantity(
   const bounded = Math.min(max, Math.max(step, rounded));
   return Number.isFinite(bounded) ? bounded : null;
 }
+
+const percentFormatter = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 });
+
+/** Selisih persen untuk ditampilkan: `52,5%`, bukan `52.45%`. */
+export function formatGapPercent(value: number): string {
+  return `${percentFormatter.format(value)}%`;
+}

@@ -5,14 +5,10 @@ import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { formatDate } from "@/lib/date";
 import type { PublicProfile } from "../types";
+import { initialsOf } from "@/lib/profile";
 
 function initials(fullName: string): string {
-  return fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(fullName);
 }
 
 export function PublicProfileHeader({ profile }: { profile: PublicProfile }) {

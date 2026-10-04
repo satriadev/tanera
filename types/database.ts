@@ -145,6 +145,35 @@ export type Database = {
           },
         ]
       }
+      ai_rate_limit_events: {
+        Row: {
+          created_at: string
+          feature: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          feature: string
+          id?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          feature?: string
+          id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_rate_limit_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_usage_logs: {
         Row: {
           created_at: string
@@ -666,6 +695,29 @@ export type Database = {
             foreignKeyName: "escrow_ledger_transaction_id_fkey"
             columns: ["transaction_id"]
             isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      escrow_release_warnings: {
+        Row: {
+          transaction_id: string
+          warned_at: string
+        }
+        Insert: {
+          transaction_id: string
+          warned_at?: string
+        }
+        Update: {
+          transaction_id?: string
+          warned_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escrow_release_warnings_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: true
             referencedRelation: "transactions"
             referencedColumns: ["id"]
           },
@@ -1768,6 +1820,39 @@ export type Database = {
           },
         ]
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_private_locations: {
         Row: {
           address_detail_encrypted: string | null
@@ -1799,6 +1884,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      villages: {
+        Row: {
+          code: string
+          lat: number
+          lng: number
+          point: unknown
+        }
+        Insert: {
+          code: string
+          lat: number
+          lng: number
+          point: unknown
+        }
+        Update: {
+          code?: string
+          lat?: number
+          lng?: number
+          point?: unknown
+        }
+        Relationships: []
       }
       weather_snapshots: {
         Row: {
@@ -1868,6 +1974,7 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["delivery_status"]
       }
+      ai_feature_known: { Args: { p_feature: string }; Returns: boolean }
       ai_usage_current_month: {
         Args: never
         Returns: {
@@ -1878,6 +1985,10 @@ export type Database = {
           input_tokens: number
           output_tokens: number
         }[]
+      }
+      apply_completed_stock: {
+        Args: { p_transaction_id: string }
+        Returns: undefined
       }
       assert_can_trade: { Args: { p_user_id: string }; Returns: undefined }
       assert_escrow_balanced: {
@@ -1901,6 +2012,24 @@ export type Database = {
       confirm_receipt: {
         Args: { p_transaction_id: string }
         Returns: Database["public"]["Enums"]["transaction_status"]
+      }
+      consume_ai_quota: {
+        Args: {
+          p_daily: number
+          p_feature: string
+          p_hourly: number
+          p_user_id?: string
+        }
+        Returns: boolean
+      }
+      coverage_areas: {
+        Args: { p_limit?: number }
+        Returns: {
+          approx_lat: number
+          approx_lng: number
+          area_label: string
+          listing_count: number
+        }[]
       }
       create_notification: {
         Args: {
@@ -1952,6 +2081,10 @@ export type Database = {
         }[]
       }
       escrow_autorelease_due: { Args: { p_hours?: number }; Returns: number }
+      escrow_autorelease_warnings: {
+        Args: { p_release_hours?: number; p_warn_hours?: number }
+        Returns: number
+      }
       escrow_balance: {
         Args: { p_transaction_id: string }
         Returns: {
@@ -2004,6 +2137,10 @@ export type Database = {
         Args: { p_agreement_id: string; p_user_id?: string }
         Returns: boolean
       }
+      is_blocked_between: {
+        Args: { p_a: string; p_b: string }
+        Returns: boolean
+      }
       is_email_verified: { Args: never; Returns: boolean }
       is_thread_party: {
         Args: { p_thread_id: string; p_user_id?: string }
@@ -2013,7 +2150,48 @@ export type Database = {
         Args: { p_transaction_id: string; p_user_id?: string }
         Returns: boolean
       }
+      latest_public_listings: {
+        Args: { p_limit?: number }
+        Returns: {
+          area_label: string
+          category_name: string
+          id: string
+          image_path: string
+          price_per_unit: number
+          quantity_available: number
+          supplier_name: string
+          supplier_trust_score: number
+          title: string
+          trade_mode: Database["public"]["Enums"]["trade_mode"]
+          unit: Database["public"]["Enums"]["listing_unit"]
+        }[]
+      }
       location_encryption_key: { Args: never; Returns: string }
+      logistics_advice_input: {
+        Args: { p_delivery_id: string }
+        Returns: {
+          delivery_id: string
+          destination_adm4: string
+          destination_lat: number
+          destination_lng: number
+          direction: Database["public"]["Enums"]["delivery_direction"]
+          distance_m: number
+          has_advice: boolean
+          method: Database["public"]["Enums"]["delivery_method"]
+          origin_adm4: string
+          origin_lat: number
+          origin_lng: number
+          receiver_id: string
+          scheduled_at: string
+          sender_id: string
+          status: Database["public"]["Enums"]["delivery_status"]
+          transaction_id: string
+        }[]
+      }
+      logistics_advice_pending: {
+        Args: { p_limit?: number }
+        Returns: string[]
+      }
       mark_thread_read: { Args: { p_thread_id: string }; Returns: undefined }
       my_search_origin: {
         Args: never
@@ -2076,6 +2254,13 @@ export type Database = {
         }[]
       }
       open_thread: { Args: { p_listing_id: string }; Returns: string }
+      own_listing_barter_values: {
+        Args: { p_listing_ids: string[] }
+        Returns: {
+          barter_reference_value: number
+          id: string
+        }[]
+      }
       post_system_message: {
         Args: { p_body: string; p_thread_id: string }
         Returns: undefined
@@ -2099,6 +2284,20 @@ export type Database = {
         }[]
       }
       recompute_trust_score: { Args: { p_user_id: string }; Returns: undefined }
+      record_ai_usage: {
+        Args: {
+          p_error_code?: string
+          p_estimated_cost_idr: number
+          p_feature: string
+          p_input_tokens: number
+          p_latency_ms: number
+          p_model: string
+          p_ok: boolean
+          p_output_tokens: number
+          p_user_id?: string
+        }
+        Returns: undefined
+      }
       record_delivery_location: {
         Args: {
           p_accuracy_m?: number

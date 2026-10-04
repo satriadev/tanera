@@ -31,13 +31,17 @@ export function LogisticsAdviceCard({
   className?: string;
 }) {
   const severity = SEVERITY[advice.severity];
-  const SeverityIcon = advice.hasWeather ? severity.icon : Info;
+  // Tingkat cuaca hanya bermakna bila AI benar-benar menilai prakiraan.
+  // Saran umum pengganti (AI gagal) ber-`severity='none'` tanpa penilaian —
+  // jangan ditampilkan sebagai "Cuaca aman".
+  const assessed = advice.hasWeather && advice.fromAi;
+  const SeverityIcon = assessed ? severity.icon : Info;
 
   const content = (
     <>
-      <Badge tone={advice.hasWeather ? severity.tone : "default"}>
+      <Badge tone={assessed ? severity.tone : "default"}>
         <SeverityIcon aria-hidden="true" />
-        {advice.hasWeather ? WEATHER_SEVERITY_LABELS[advice.severity] : "Saran umum"}
+        {assessed ? WEATHER_SEVERITY_LABELS[advice.severity] : "Saran umum"}
       </Badge>
 
       <p>{advice.summary}</p>

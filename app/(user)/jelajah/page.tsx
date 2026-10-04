@@ -17,7 +17,7 @@ import {
 import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
-  title: "Jelajah Panen | Tanera",
+  title: "Jelajah Panen",
   description:
     "Temukan hasil panen segar, sayuran organik, dan bahan pangan lokal dari tetangga di sekitarmu.",
 };

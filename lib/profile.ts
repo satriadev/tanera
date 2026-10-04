@@ -35,3 +35,18 @@ export function toUserSummary(row: ProfileSummaryRow | undefined | null): UserSu
     areaLabel: row?.area_label ?? null,
   };
 }
+
+/**
+ * Inisial avatar: huruf pertama dari dua kata pertama nama. Teks dalam
+ * kurung diabaikan, jadi `Bu Sri (contoh)` → `BS`, bukan `B(`.
+ */
+export function initialsOf(fullName: string): string {
+  return fullName
+    .replace(/\([^)]*\)/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter((part) => /\p{L}/u.test(part))
+    .slice(0, 2)
+    .map((part) => part.match(/\p{L}/u)?.[0]?.toUpperCase() ?? "")
+    .join("");
+}

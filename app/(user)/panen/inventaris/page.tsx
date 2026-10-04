@@ -9,7 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
-  title: "Inventaris Barter — Kebunku | Tanera",
+  title: "Inventaris Barter — Kebunku",
   description:
     "Kelola barang inventaris yang dapat digunakan untuk transaksi barter di Tanera.",
 };

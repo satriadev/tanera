@@ -63,7 +63,7 @@ export function LoginForm() {
 
         <FormField
           id="password"
-          label="Password"
+          label="Kata sandi"
 
           error={errors.password?.message}
         >
@@ -81,7 +81,7 @@ export function LoginForm() {
             href="/auth/lupa-password"
             className="text-sm text-primary underline-offset-4 hover:underline"
           >
-            Lupa password?
+            Lupa kata sandi?
           </Link>
         </div>
 

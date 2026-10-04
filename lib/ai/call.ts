@@ -30,12 +30,39 @@ export type AiUsage = {
 
 type AiCallResult<T> =
   | { ok: true; data: T; usage: AiUsage }
-  | { ok: false; code: "RATE_LIMITED" | "TIMEOUT" | "SCHEMA_INVALID" | "PROVIDER_ERROR" };
+  | {
+      ok: false;
+      code: "RATE_LIMITED" | "TIMEOUT" | "SCHEMA_INVALID" | "PROVIDER_ERROR" | "DISABLED";
+    };
+
+/**
+ * Rem darurat anggaran — SPEC.md §10.7. Fitur yang flag-nya dimatikan di
+ * `/admin/flag` tidak memanggil model sama sekali. Flag gagal dibaca →
+ * dianggap aktif: flag adalah rem, bukan prasyarat, dan kegagalan database
+ * sudah menggagalkan alur lain lebih dulu.
+ */
+export async function isFeatureEnabled(
+  feature: AiFeature,
+  client: SupabaseClient<Database> | undefined,
+): Promise<boolean> {
+  try {
+    const supabase =
+      client ?? (await (await import("@/lib/supabase/server")).createClient());
+    const { data } = await supabase
+      .from("feature_flags")
+      .select("enabled")
+      .eq("key", `ai_${AI_FEATURE_DB[feature]}`)
+      .maybeSingle();
+    return data?.enabled !== false;
+  } catch {
+    return true;
+  }
+}
 
 /**
  * Satu-satunya pintu masuk untuk semua pemanggilan AI di Tanera.
  *
- * Urutan: validasi masukan → panggil → validasi keluaran → catat log.
+ * Urutan: flag fitur → panggil → validasi keluaran → catat log.
  * Tidak pernah melempar — selalu mengembalikan nilai.
  * SPEC.md §10.1.
  */
@@ -55,6 +82,11 @@ export async function callAi<T>(opts: {
   client?: SupabaseClient<Database>;
 }): Promise<AiCallResult<T>> {
   const startedAt = Date.now();
+
+  if (!(await isFeatureEnabled(opts.feature, opts.client))) {
+    logger.info("callAi: fitur dimatikan lewat feature_flags", { feature: opts.feature });
+    return { ok: false, code: "DISABLED" };
+  }
 
   const apiKey = env.server.GEMINI_API_KEY;
   const model = env.server.GEMINI_MODEL;
@@ -113,6 +145,9 @@ export async function callAi<T>(opts: {
         config: {
           temperature: opts.temperature ?? 0.2,
           responseMimeType: "application/json",
+          // Tanpa ini timeout hanya menandai, tidak membatalkan: panggilan yang
+          // macet menggantung selamanya dan memblokir pemanggilnya.
+          abortSignal: controller.signal,
         },
       });
       clearTimeout(timer);
@@ -123,6 +158,16 @@ export async function callAi<T>(opts: {
       clearTimeout(timer);
       if (controller.signal.aborted) {
         logger.warn("callAi: timeout", { feature: opts.feature, timeoutMs });
+        await logUsage(
+          opts.client,
+          opts.feature,
+          opts.userId,
+          model,
+          {},
+          Date.now() - startedAt,
+          false,
+          "TIMEOUT",
+        );
         return { ok: false, code: "TIMEOUT" };
       }
       throw err;
@@ -228,21 +273,18 @@ async function logUsage(
       client ?? (await (await import("@/lib/supabase/server")).createClient());
     // `record_ai_usage()` mengambil user_id dari sesi; argumen `p_user_id`
     // hanya dihormati untuk service role (cron).
-    const { error } = await supabase.rpc(
-      "record_ai_usage" as never,
-      {
-        p_feature: AI_FEATURE_DB[feature],
-        p_model: model,
-        p_input_tokens: inputTokens,
-        p_output_tokens: outputTokens,
-        p_latency_ms: latencyMs,
-        p_estimated_cost_idr: Math.round(((inputTokens + outputTokens) / 1000) * 100),
-        p_ok: ok,
-        p_error_code: errorCode,
-        p_user_id: userId,
-        // Prompt dan gambar TIDAK disimpan — hanya metrik. SPEC.md §10.7.
-      } as never,
-    );
+    const { error } = await supabase.rpc("record_ai_usage", {
+      p_feature: AI_FEATURE_DB[feature],
+      p_model: model,
+      p_input_tokens: inputTokens,
+      p_output_tokens: outputTokens,
+      p_latency_ms: latencyMs,
+      p_estimated_cost_idr: Math.round(((inputTokens + outputTokens) / 1000) * 100),
+      p_ok: ok,
+      p_error_code: errorCode ?? undefined,
+      p_user_id: userId ?? undefined,
+      // Prompt dan gambar TIDAK disimpan — hanya metrik. SPEC.md §10.7.
+    });
     if (error)
       logger.warn("callAi: gagal mencatat ai_usage_logs", { feature, code: error.code });
   } catch {

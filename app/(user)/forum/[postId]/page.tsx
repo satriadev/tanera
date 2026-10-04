@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getForumPostDetail(postId);
 
   if (!post) {
-    return { title: "Kiriman Tidak Ditemukan · Forum Tanera" };
+    return { title: "Kiriman Tidak Ditemukan · Forum" };
   }
 
   const kindLabel = post.kind === "tip" ? "Tips" : "Diskusi";
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     post.body.slice(0, 155).trim() + (post.body.length > 155 ? "..." : "");
 
   return {
-    title: `${post.title} · ${kindLabel} Forum Tanera`,
+    title: `${post.title} · ${kindLabel}`,
     description,
     robots: { index: false },
   };
@@ -57,7 +57,7 @@ export default async function ForumPostPage({ params }: Props) {
       <div className="flex items-center gap-2 sm:hidden">
         <Link
           href="/forum"
-          className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="flex items-center gap-1.5 text-caption font-medium text-muted-foreground hover:text-foreground"
         >
           <MessagesSquare className="size-4" aria-hidden="true" />
           Forum Komunitas
@@ -72,7 +72,7 @@ export default async function ForumPostPage({ params }: Props) {
           <PostDetailHeader post={post} />
 
           {/* Seksi komentar */}
-          <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+          <div className="rounded-lg border border-border bg-surface p-5 sm:p-6">
             <CommentSection
               postId={post.id}
               comments={comments}
@@ -87,7 +87,7 @@ export default async function ForumPostPage({ params }: Props) {
         {/* Kolom kanan: sidebar */}
         <aside className="space-y-4">
           {/* Ringkasan kiriman */}
-          <div className="rounded-xl border border-border bg-surface p-4">
+          <div className="rounded-lg border border-border bg-surface p-4">
             <div className="flex items-center gap-2 border-b border-border pb-3">
               <TrendingUp className="size-4 text-primary" aria-hidden="true" />
               <h2 className="text-sm font-bold text-foreground">Ringkasan Kiriman</h2>

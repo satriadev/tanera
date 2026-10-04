@@ -19,15 +19,17 @@ export const ERROR_MESSAGES = {
   FORBIDDEN: "Anda tidak punya akses untuk tindakan ini.",
   NOT_FOUND: "Yang Anda cari tidak ditemukan.",
   RATE_LIMITED: "Terlalu banyak permintaan. Coba lagi beberapa saat lagi.",
+  USER_BLOCKED:
+    "Anda tidak dapat berinteraksi dengan pengguna ini karena salah satu dari Anda memblokirnya.",
 
   /* --- Autentikasi ----------------------------------------------------- */
-  AUTH_INVALID_CREDENTIALS: "Email atau password salah. Periksa kembali.",
+  AUTH_INVALID_CREDENTIALS: "Email atau kata sandi salah. Periksa kembali.",
   AUTH_EMAIL_NOT_CONFIRMED:
     "Email Anda belum diverifikasi. Buka tautan yang kami kirim ke email Anda.",
-  AUTH_EMAIL_EXISTS: "Email ini sudah terdaftar. Coba masuk, atau reset password.",
+  AUTH_EMAIL_EXISTS: "Email ini sudah terdaftar. Coba masuk, atau atur ulang kata sandi.",
   AUTH_WEAK_PASSWORD:
     "Password terlalu mudah ditebak. Pakai minimal 8 karakter campuran.",
-  AUTH_SAME_PASSWORD: "Password baru tidak boleh sama dengan password lama.",
+  AUTH_SAME_PASSWORD: "Kata sandi baru tidak boleh sama dengan kata sandi lama.",
   AUTH_RATE_LIMITED: "Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.",
   AUTH_LINK_EXPIRED: "Tautan sudah kedaluwarsa. Minta tautan baru.",
   AUTH_OAUTH_FAILED: "Gagal masuk dengan Google. Coba lagi sebentar.",

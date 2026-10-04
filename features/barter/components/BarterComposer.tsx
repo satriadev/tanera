@@ -27,7 +27,12 @@ import {
 } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
-import { assessBarter, lineValue, type BalancePayment } from "@/lib/barter";
+import {
+  assessBarter,
+  lineValue,
+  type BalancePayment,
+  formatGapPercent,
+} from "@/lib/barter";
 import { cn } from "@/lib/utils";
 
 import { assessBarterOffer, submitBarterOffer } from "../server/actions";
@@ -427,8 +432,8 @@ export function BarterComposer({ data }: { data: BarterComposerData }) {
           <DialogHeader>
             <DialogTitle>Nilai pertukaran tidak seimbang</DialogTitle>
             <DialogDescription>
-              Selisihnya {assessment.gapPercent}%. Anda tetap boleh mengajukan penawaran
-              ini.
+              Selisihnya {formatGapPercent(assessment.gapPercent)}. Anda tetap boleh
+              mengajukan penawaran ini.
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-3">

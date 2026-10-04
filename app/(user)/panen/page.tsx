@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
-  title: "Kebunku — Panen | Tanera",
+  title: "Kebunku — Panen",
   description: "Kelola listing panen dan inventaris barter Anda di Tanera.",
 };
 

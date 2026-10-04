@@ -23,10 +23,20 @@
 -- Tidak ada data sengketa: modul sengketa di luar lingkup pengembangan saat
 -- ini, sehingga tidak ada transaksi `disputed` maupun pengembalian dana.
 --
--- Semua nama orang jelas-jelas contoh. Tidak ada nomor telepon aktif, tidak
--- ada angka statistik yang berpura-pura nyata.
+-- Semua pengguna adalah data contoh (email `@example.test`). Tidak ada nomor
+-- telepon aktif, tidak ada angka statistik yang berpura-pura nyata.
 --
 -- Kata sandi semua pengguna: `tanera123`
+--
+-- Seed ini juga mengisi ulang data acuan yang biasanya ditanam migrasi
+-- (kategori, lencana, feature flag) dan memulihkan profil pengguna auth yang
+-- kehilangan barisnya. Tujuannya agar seed tetap jalan pada database yang
+-- tabelnya pernah dikosongkan (`truncate`). Semuanya `on conflict do nothing`,
+-- jadi tidak mengubah apa pun pada database hasil `db reset` biasa.
+--
+-- `villages` (82 ribu baris) TIDAK diisi di sini; terlalu besar untuk seed.
+-- Pulihkan dari migrasi 20261004000600_villages.sql secara bertahap bila
+-- tabelnya kosong.
 -- ============================================================================
 
 set search_path = public, extensions;  -- pgcrypto (gen_random_bytes, pgp_sym_encrypt) ada di `extensions`
@@ -65,6 +75,86 @@ end;
 $$;
 
 -- ============================================================================
+-- 0. Data acuan dari migrasi
+-- ============================================================================
+--
+-- Salinan data dari 20261003000400_profiles.sql (badges),
+-- 20261003000500_categories.sql (categories), dan
+-- 20261003001900_moderation.sql (feature_flags). Ubah sumbernya lewat migrasi
+-- baru, lalu samakan salinan ini.
+
+insert into public.badges (code, name, description, criteria, sort_order) values
+  ('new_resident', 'Warga Baru',
+   'Belum menyelesaikan transaksi pertama.',
+   '{"max_completed_transactions": 0}'::jsonb, 10),
+  ('trusted_neighbor', 'Tetangga Terpercaya',
+   'Trust Score minimal 75 dengan sedikitnya 5 transaksi selesai.',
+   '{"min_trust_score": 75, "min_completed_transactions": 5}'::jsonb, 20),
+  ('community_pillar', 'Pilar Komunitas',
+   'Trust Score minimal 88 dengan sedikitnya 20 transaksi selesai.',
+   '{"min_trust_score": 88, "min_completed_transactions": 20}'::jsonb, 30),
+  ('knowledge_keeper', 'Penjaga Ilmu',
+   'Punya 15 jawaban forum yang dipilih sebagai jawaban terbaik.',
+   '{"min_accepted_answers": 15}'::jsonb, 40),
+  ('fair_barter_partner', 'Mitra Barter Adil',
+   'Menyelesaikan 10 barter.',
+   '{"min_completed_barters": 10}'::jsonb, 50)
+on conflict (code) do nothing;
+
+insert into public.categories (slug, name, default_unit, reference_price_per_unit, sort_order) values
+  ('sayur-daun',     'Sayur daun',          'ikat',  4000,   10),
+  ('sayur-buah',     'Sayur buah',          'kg',    16000,  20),
+  ('cabai',          'Cabai',               'kg',    48000,  30),
+  ('bumbu-dapur',    'Bumbu dapur',         'kg',    28000,  40),
+  ('buah',           'Buah',                'kg',    22000,  50),
+  ('umbi',           'Umbi & akar',         'kg',    14000,  60),
+  ('telur',          'Telur',               'kg',    29000,  70),
+  ('rempah-kering',  'Rempah kering',       'gram',  120,    80),
+  ('tanaman-herbal', 'Tanaman herbal',      'pot',   15000,  90),
+  ('bibit-benih',    'Bibit & benih',       'buah',  3000,   100),
+  ('pupuk-media',    'Pupuk & media tanam', 'kg',    7000,   110),
+  ('olahan-rumahan', 'Olahan rumahan',      'buah',  18000,  120)
+on conflict (slug) do nothing;
+
+insert into public.categories (slug, name, parent_id, default_unit, reference_price_per_unit, sort_order)
+select
+  v.slug, v.name, p.id, v.unit::public.listing_unit, v.price, v.sort_order
+from (
+  values
+    ('kangkung',     'Kangkung',      'sayur-daun', 'ikat', 3500,  11),
+    ('bayam',        'Bayam',         'sayur-daun', 'ikat', 4000,  12),
+    ('selada',       'Selada',        'sayur-daun', 'ikat', 7000,  13),
+    ('pakcoy',       'Pakcoy',        'sayur-daun', 'ikat', 5500,  14),
+    ('tomat',        'Tomat',         'sayur-buah', 'kg',   14000, 21),
+    ('terong',       'Terong',        'sayur-buah', 'kg',   12000, 22),
+    ('timun',        'Timun',         'sayur-buah', 'kg',   10000, 23),
+    ('cabai-rawit',  'Cabai rawit',   'cabai',      'kg',   62000, 31),
+    ('cabai-merah',  'Cabai merah',   'cabai',      'kg',   45000, 32),
+    ('jahe',         'Jahe',          'bumbu-dapur','kg',   32000, 41),
+    ('kunyit',       'Kunyit',        'bumbu-dapur','kg',   24000, 42),
+    ('serai',        'Serai',         'bumbu-dapur','ikat', 5000,  43),
+    ('pepaya',       'Pepaya',        'buah',       'kg',   12000, 51),
+    ('pisang',       'Pisang',        'buah',       'kg',   18000, 52),
+    ('jeruk-nipis',  'Jeruk nipis',   'buah',       'kg',   26000, 53),
+    ('ubi-jalar',    'Ubi jalar',     'umbi',       'kg',   13000, 61),
+    ('talas',        'Talas',         'umbi',       'kg',   15000, 62),
+    ('telur-ayam',   'Telur ayam',    'telur',      'kg',   29000, 71),
+    ('telur-bebek',  'Telur bebek',   'telur',      'kg',   38000, 72),
+    ('mint',         'Mint',          'tanaman-herbal', 'pot', 18000, 91),
+    ('kemangi',      'Kemangi',       'tanaman-herbal', 'ikat', 3000, 92)
+) as v (slug, name, parent_slug, unit, price, sort_order)
+join public.categories p on p.slug = v.parent_slug
+on conflict (slug) do nothing;
+
+insert into public.feature_flags (key, enabled, note) values
+  ('ai_plant_doctor',     true, 'Inti produk — dimatikan terakhir.'),
+  ('ai_barter_arbiter',   true, 'Inti produk — dimatikan terakhir.'),
+  ('ai_logistics_advice', true, 'Dimatikan pada 100% anggaran.'),
+  ('ai_forum_assistant',  true, 'Dimatikan pada 100% anggaran.'),
+  ('ai_listing_quality',  true, 'Prioritas P2 — dimatikan pertama.')
+on conflict (key) do nothing;
+
+-- ============================================================================
 -- 1. Pengguna
 -- ============================================================================
 
@@ -73,7 +163,8 @@ $$;
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
-  created_at, updated_at
+  created_at, updated_at,
+  confirmation_token, recovery_token, email_change, email_change_token_new
 )
 select
   u.id,
@@ -86,17 +177,21 @@ select
   '{"provider":"email","providers":["email"]}'::jsonb,
   jsonb_build_object('full_name', u.full_name),
   now() - interval '60 days',
-  now() - interval '60 days'
+  now() - interval '60 days',
+  -- Kolom token harus string kosong, bukan NULL: Supabase Auth gagal
+  -- membaca NULL di sini ("Database error querying schema") sehingga
+  -- pengguna seed tidak bisa masuk.
+  '', '', '', ''
 from (values
-  ('11111111-1111-4111-8111-111111111101'::uuid, 'sri.contoh@example.test',   'Bu Sri (contoh)'),
-  ('11111111-1111-4111-8111-111111111102'::uuid, 'rizky.contoh@example.test', 'Rizky (contoh)'),
-  ('11111111-1111-4111-8111-111111111103'::uuid, 'dedi.contoh@example.test',  'Pak Dedi (contoh)'),
-  ('11111111-1111-4111-8111-111111111104'::uuid, 'maya.contoh@example.test',  'Maya (contoh)'),
-  ('11111111-1111-4111-8111-111111111105'::uuid, 'joko.contoh@example.test',  'Pak Joko (contoh)'),
-  ('11111111-1111-4111-8111-111111111106'::uuid, 'lina.contoh@example.test',  'Lina (contoh)'),
-  ('11111111-1111-4111-8111-111111111107'::uuid, 'bayu.contoh@example.test',  'Bayu (contoh)'),
-  ('11111111-1111-4111-8111-111111111108'::uuid, 'wati.contoh@example.test',  'Bu Wati (contoh)'),
-  ('11111111-1111-4111-8111-111111111109'::uuid, 'moderator@example.test',    'Moderator (contoh)')
+  ('11111111-1111-4111-8111-111111111101'::uuid, 'sri.contoh@example.test',   'Bu Sri'),
+  ('11111111-1111-4111-8111-111111111102'::uuid, 'rizky.contoh@example.test', 'Rizky'),
+  ('11111111-1111-4111-8111-111111111103'::uuid, 'dedi.contoh@example.test',  'Pak Dedi'),
+  ('11111111-1111-4111-8111-111111111104'::uuid, 'maya.contoh@example.test',  'Maya'),
+  ('11111111-1111-4111-8111-111111111105'::uuid, 'joko.contoh@example.test',  'Pak Joko'),
+  ('11111111-1111-4111-8111-111111111106'::uuid, 'lina.contoh@example.test',  'Lina'),
+  ('11111111-1111-4111-8111-111111111107'::uuid, 'bayu.contoh@example.test',  'Bayu'),
+  ('11111111-1111-4111-8111-111111111108'::uuid, 'wati.contoh@example.test',  'Bu Wati'),
+  ('11111111-1111-4111-8111-111111111109'::uuid, 'moderator@example.test',    'Moderator')
 ) as u (id, email, full_name)
 on conflict (id) do nothing;
 
@@ -114,6 +209,24 @@ select
   now() - interval '60 days'
 from auth.users u
 where u.email like '%@example.test'
+on conflict do nothing;
+
+-- Pulihkan profil pengguna auth yang barisnya hilang (mis. setelah `truncate`
+-- tabel public). Meniru handle_new_user(); pengguna tersebut akan diminta
+-- mengisi onboarding lagi karena username dan lokasinya ikut hilang.
+insert into public.profiles (id, full_name, avatar_url)
+select
+  u.id,
+  nullif(u.raw_user_meta_data ->> 'full_name', ''),
+  nullif(u.raw_user_meta_data ->> 'avatar_url', '')
+from auth.users u
+where not exists (select 1 from public.profiles p where p.id = u.id)
+on conflict (id) do nothing;
+
+insert into public.user_badges (user_id, badge_code)
+select p.id, 'new_resident'
+from public.profiles p
+where not exists (select 1 from public.user_badges b where b.user_id = p.id)
 on conflict do nothing;
 
 -- Lengkapi profil. Trigger handle_new_user sudah membuat barisnya.
@@ -136,23 +249,23 @@ update public.profiles p
        -- profiles_onboarded_requires_data menuntut approx_point sudah ada,
        -- dan titiknya baru ditulis setelah lokasi presisi dimasukkan.
   from (values
-    ('11111111-1111-4111-8111-111111111101'::uuid, 'busri',     'Bu Sri (contoh)',
+    ('11111111-1111-4111-8111-111111111101'::uuid, 'busri',     'Bu Sri',
      'Menanam cabai dan kangkung di 12 pot di gang depan rumah.', '0800-0000-0001', 'member', 'Tembalang, Semarang', 5000),
-    ('11111111-1111-4111-8111-111111111102'::uuid, 'rizky',     'Rizky (contoh)',
+    ('11111111-1111-4111-8111-111111111102'::uuid, 'rizky',     'Rizky',
      'Pekerja kantor, cari sayur segar tanpa perantara.', '0800-0000-0002', 'member', 'Banyumanik, Semarang', 10000),
-    ('11111111-1111-4111-8111-111111111103'::uuid, 'pakdedi',   'Pak Dedi (contoh)',
+    ('11111111-1111-4111-8111-111111111103'::uuid, 'pakdedi',   'Pak Dedi',
      'Ketua RW. 20 tahun bertani. Senang menjawab pertanyaan warga.', '0800-0000-0003', 'member', 'Tembalang, Semarang', 10000),
-    ('11111111-1111-4111-8111-111111111104'::uuid, 'maya',      'Maya (contoh)',
+    ('11111111-1111-4111-8111-111111111104'::uuid, 'maya',      'Maya',
      'Baru mulai hidroponik selada dan pakcoy.', '0800-0000-0004', 'member', 'Pedurungan, Semarang', 5000),
-    ('11111111-1111-4111-8111-111111111105'::uuid, 'pakjoko',   'Pak Joko (contoh)',
+    ('11111111-1111-4111-8111-111111111105'::uuid, 'pakjoko',   'Pak Joko',
      'Ayam kampung dan telur bebek. Ada juga pupuk kandang.', '0800-0000-0005', 'member', 'Gunungpati, Semarang', 25000),
-    ('11111111-1111-4111-8111-111111111106'::uuid, 'lina',      'Lina (contoh)',
+    ('11111111-1111-4111-8111-111111111106'::uuid, 'lina',      'Lina',
      'Kebun herbal di balkon: mint, kemangi, serai.', '0800-0000-0006', 'member', 'Candisari, Semarang', 3000),
-    ('11111111-1111-4111-8111-111111111107'::uuid, 'bayu',      'Bayu (contoh)',
+    ('11111111-1111-4111-8111-111111111107'::uuid, 'bayu',      'Bayu',
      'Tukar-menukar hasil panen, jarang pakai uang.', '0800-0000-0007', 'member', 'Tembalang, Semarang', 5000),
-    ('11111111-1111-4111-8111-111111111108'::uuid, 'buwati',    'Bu Wati (contoh)',
+    ('11111111-1111-4111-8111-111111111108'::uuid, 'buwati',    'Bu Wati',
      'Olahan rumahan dari hasil kebun sendiri.', '0800-0000-0008', 'member', 'Banyumanik, Semarang', 10000),
-    ('11111111-1111-4111-8111-111111111109'::uuid, 'moderator', 'Moderator (contoh)',
+    ('11111111-1111-4111-8111-111111111109'::uuid, 'moderator', 'Moderator',
      'Akun moderasi untuk pengembangan.', null, 'moderator', 'Semarang', 25000)
   ) as v (id, username, full_name, bio, phone, role, area_label, radius)
  where p.id = v.id;
@@ -491,28 +604,28 @@ insert into public.agreements (
   -- (B) menunggu tanda tangan
   ('55555555-5555-4555-8555-00000000000b'::uuid, '44444444-4444-4444-8444-00000000000b'::uuid,
    1, 'pending_signatures',
-   '{"quantity": 2, "unit": "kg", "unitPrice": 32000, "totalAmount": 64000, "serviceFee": 1280}'::jsonb,
+   '{"itemName": "Jahe emprit", "quantity": 2, "unit": "kg", "unitPrice": 32000, "totalAmount": 64000, "serviceFee": 1280}'::jsonb,
    'seller_delivery', now() + interval '1 day',
    '11111111-1111-4111-8111-111111111108'::uuid, null, now() - interval '20 hours'),
 
   -- (C) terkunci
   ('55555555-5555-4555-8555-00000000000c'::uuid, '44444444-4444-4444-8444-00000000000c'::uuid,
    1, 'locked',
-   '{"quantity": 1, "unit": "kg", "unitPrice": 105000, "totalAmount": 105000, "serviceFee": 2100}'::jsonb,
+   '{"itemName": "Cabai rawit merah petik pagi", "quantity": 1, "unit": "kg", "unitPrice": 105000, "totalAmount": 105000, "serviceFee": 2100}'::jsonb,
    'seller_delivery', now() + interval '6 hours',
    '11111111-1111-4111-8111-111111111102'::uuid, now() - interval '2 days', now() - interval '2 days'),
 
   -- (D) terkunci
   ('55555555-5555-4555-8555-00000000000d'::uuid, '44444444-4444-4444-8444-00000000000d'::uuid,
    1, 'locked',
-   '{"quantity": 2, "unit": "kg", "unitPrice": 32000, "totalAmount": 64000, "serviceFee": 1280}'::jsonb,
+   '{"itemName": "Telur ayam kampung", "quantity": 2, "unit": "kg", "unitPrice": 32000, "totalAmount": 64000, "serviceFee": 1280}'::jsonb,
    'seller_delivery', now() - interval '2 hours',
    '11111111-1111-4111-8111-111111111104'::uuid, now() - interval '3 days', now() - interval '3 days'),
 
   -- (E) terkunci, transaksi selesai
   ('55555555-5555-4555-8555-00000000000e'::uuid, '44444444-4444-4444-8444-00000000000e'::uuid,
    1, 'locked',
-   '{"quantity": 3, "unit": "kg", "unitPrice": 13000, "totalAmount": 39000, "serviceFee": 780}'::jsonb,
+   '{"itemName": "Ubi jalar madu", "quantity": 3, "unit": "kg", "unitPrice": 13000, "totalAmount": 39000, "serviceFee": 780}'::jsonb,
    'buyer_pickup', now() - interval '19 days',
    '11111111-1111-4111-8111-111111111102'::uuid, now() - interval '19 days', now() - interval '20 days'),
 
@@ -800,7 +913,7 @@ insert into public.chat_messages (thread_id, sender_id, kind, body, agreement_id
   ('bbbbbbbb-bbbb-4bbb-8bbb-000000000002'::uuid, '11111111-1111-4111-8111-111111111108'::uuid,
    'agreement', null, '55555555-5555-4555-8555-00000000000b'::uuid, now() - interval '20 hours'),
   ('bbbbbbbb-bbbb-4bbb-8bbb-000000000002'::uuid, null,
-   'system', 'Bu Wati (contoh) menyetujui kesepakatan. Menunggu persetujuan Pak Dedi (contoh).',
+   'system', 'Bu Wati menyetujui kesepakatan. Menunggu persetujuan Pak Dedi.',
    null, now() - interval '20 hours'),
 
   -- (C) cabai, sudah dibayar
@@ -1013,6 +1126,7 @@ from (values
 join lateral (
   select id from public.profiles
    where role = 'member'
+     and id in (select id from auth.users where email like '%@example.test')
    order by id
    limit v.voters
 ) p on true
@@ -1038,6 +1152,7 @@ from (values
 join lateral (
   select id from public.profiles
    where role = 'member'
+     and id in (select id from auth.users where email like '%@example.test')
    order by id desc
    limit v.voters
 ) p on true
@@ -1176,7 +1291,7 @@ insert into public.trust_score_events (
 
 insert into public.notifications (user_id, kind, title, body, link_path, read_at, created_at) values
   ('11111111-1111-4111-8111-111111111103'::uuid, 'transaction_action',
-   'Kesepakatan menunggu persetujuan Anda', 'Bu Wati (contoh) sudah menyetujui. Tinggal persetujuan Anda.',
+   'Kesepakatan menunggu persetujuan Anda', 'Bu Wati sudah menyetujui. Tinggal persetujuan Anda.',
    '/transaksi/44444444-4444-4444-8444-00000000000b', null, now() - interval '20 hours'),
   ('11111111-1111-4111-8111-111111111101'::uuid, 'payment_received',
    'Pembayaran diterima dan ditahan Tanera', 'Dana diteruskan setelah pembeli mengonfirmasi penerimaan.',
@@ -1188,10 +1303,10 @@ insert into public.notifications (user_id, kind, title, body, link_path, read_at
    'Pesanan Anda sedang dalam perjalanan', null,
    '/transaksi/44444444-4444-4444-8444-00000000000d', null, now() - interval '3 hours'),
   ('11111111-1111-4111-8111-111111111105'::uuid, 'barter_offer',
-   'Penawaran barter baru dari Bayu (contoh)', '3 kg Pisang kepok untuk 2 kg Telur ayam kampung.',
+   'Penawaran barter baru dari Bayu', '3 kg Pisang kepok untuk 2 kg Telur ayam kampung.',
    '/transaksi/44444444-4444-4444-8444-000000000010', now() - interval '4 hours', now() - interval '5 hours'),
   ('11111111-1111-4111-8111-111111111107'::uuid, 'forum_reply',
-   'Ada balasan baru di kiriman Anda', 'Pak Dedi (contoh) menjawab pertanyaan Anda tentang pepaya.',
+   'Ada balasan baru di kiriman Anda', 'Pak Dedi menjawab pertanyaan Anda tentang pepaya.',
    '/forum/cccccccc-cccc-4ccc-8ccc-000000000005', null, now() - interval '90 minutes'),
   ('11111111-1111-4111-8111-111111111107'::uuid, 'forum_ai_answer',
    'Pertanyaan Anda mendapat jawaban awal dari AI', 'Warga lain masih dipersilakan melengkapi.',
@@ -1200,7 +1315,7 @@ insert into public.notifications (user_id, kind, title, body, link_path, read_at
    'Jawaban Anda dipilih sebagai jawaban terbaik', 'Pada kiriman tentang kutu putih di cabai.',
    '/forum/cccccccc-cccc-4ccc-8ccc-000000000002', now() - interval '1 day', now() - interval '50 hours'),
   ('11111111-1111-4111-8111-111111111102'::uuid, 'new_message',
-   'Pesan baru dari Maya (contoh)', 'Bisa, saya di rumah sampai jam 7.',
+   'Pesan baru dari Maya', 'Bisa, saya di rumah sampai jam 7.',
    '/obrolan/bbbbbbbb-bbbb-4bbb-8bbb-000000000001', null, now() - interval '2 hours');
 
 insert into public.reports (
@@ -1246,6 +1361,24 @@ from (values
   ('11111111-1111-4111-8111-111111111104'::uuid, 'plant_doctor',        0,   0,   12,  0, false, 'RATE_LIMITED')
 ) as v (user_id, feature, input_tokens, output_tokens, latency, cost, ok, error_code)
 cross join generate_series(0, 2) as g (n);
+
+-- ============================================================================
+-- 12b. Stok ditahan untuk transaksi terkunci yang belum diterima (BR-08)
+-- ============================================================================
+
+-- sign_agreement() menahan stok saat kesepakatan terkunci. Transaksi seed
+-- dibuat langsung tanpa fungsi itu, jadi penahanannya disusulkan di sini.
+update public.listings l
+   set quantity_reserved = l.quantity_reserved + held.qty
+  from (
+    select t.listing_id, sum(t.quantity) as qty
+      from public.transactions t
+     where t.quantity is not null
+       and t.status in ('agreement_signed', 'awaiting_payment', 'paid_in_escrow',
+                        'preparing', 'in_transit', 'arrived')
+     group by t.listing_id
+  ) held
+ where l.id = held.listing_id;
 
 -- ============================================================================
 -- 13. Hitung ulang turunan

@@ -16,6 +16,7 @@ import { BARTER_VERDICT_LABELS, FALLBACK_NOTICES } from "@/lib/copy";
 import { formatRupiah } from "@/lib/money";
 
 import type { ArbiterRecommendation, ArbiterResult } from "../types";
+import { formatGapPercent } from "@/lib/barter";
 
 /**
  * Panel Fair-Trade Arbiter — MKT-11, MKT-12, SPEC.md §4.9 (`/barter/baru`).
@@ -176,7 +177,8 @@ export function ArbiterPanel({
                 Selisih
               </th>
               <td className="pt-1 text-right">
-                <Money amount={assessment.gapAmount} /> ({assessment.gapPercent}%)
+                <Money amount={assessment.gapAmount} /> (
+                {formatGapPercent(assessment.gapPercent)})
               </td>
             </tr>
           </tfoot>

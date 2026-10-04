@@ -3,7 +3,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
-  title: "Tambah Panen | Tanera",
+  title: "Tambah Panen",
   description:
     "Tambahkan listing panen baru untuk dijual atau dibarter dengan tetangga di Tanera.",
 };
@@ -30,7 +30,11 @@ export default async function TambahPanenPage() {
         </p>
       </div>
 
-      <ListingForm userId={user.id} categories={categoriesResult.data} />
+      <ListingForm
+        userId={user.id}
+        trustScore={user.trustScore}
+        categories={categoriesResult.data}
+      />
     </div>
   );
 }

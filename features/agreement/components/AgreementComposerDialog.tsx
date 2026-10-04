@@ -24,7 +24,12 @@ import {
 import { Input } from "@/components/ui/Input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/RadioGroup";
 import { Textarea } from "@/components/ui/Textarea";
-import { assessBarter, lineValue, suggestBalancePayment } from "@/lib/barter";
+import {
+  assessBarter,
+  lineValue,
+  suggestBalancePayment,
+  formatGapPercent,
+} from "@/lib/barter";
 import { AGREEMENT_REVISION_EXPLAINER, BARTER_VERDICT_LABELS } from "@/lib/copy";
 import { formatPricePerUnit, formatRupiah, serviceFee } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -417,7 +422,7 @@ export function AgreementComposerDialog({
                   </span>
                   <span>
                     selisih <Money amount={barter.assessment.gapAmount} /> (
-                    {barter.assessment.gapPercent}%)
+                    {formatGapPercent(barter.assessment.gapPercent)})
                   </span>
                 </div>
                 {barter.assessment.verdict !== "balanced" && barter.suggestion ? (

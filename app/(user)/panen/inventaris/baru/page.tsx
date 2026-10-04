@@ -4,7 +4,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
-  title: "Tambah Barang Inventaris | Tanera",
+  title: "Tambah Barang Inventaris",
   description:
     "Tambahkan barang inventaris baru untuk dapat digunakan dalam transaksi barter di Tanera.",
 };

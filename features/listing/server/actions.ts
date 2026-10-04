@@ -147,7 +147,7 @@ export async function createListing(
       trade_mode: data.tradeMode,
       price_per_unit: data.pricePerUnit ?? null,
       barter_reference_value: data.barterReferenceValue ?? null,
-      harvest_date: data.harvestDate ?? null,
+      harvest_date: data.harvestDate || null,
       status: "active",
     })
     .select("id")
@@ -251,7 +251,7 @@ export async function updateListing(
       trade_mode: data.tradeMode,
       price_per_unit: data.pricePerUnit ?? null,
       barter_reference_value: data.barterReferenceValue ?? null,
-      harvest_date: data.harvestDate ?? null,
+      harvest_date: data.harvestDate || null,
     })
     .eq("id", listingId)
     .eq("supplier_id", user.id);

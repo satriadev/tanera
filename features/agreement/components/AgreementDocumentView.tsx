@@ -20,7 +20,7 @@ import {
   DELIVERY_METHOD_LABELS,
   DUAL_APPROVAL_EXPLAINER,
 } from "@/lib/copy";
-import { assessBarter } from "@/lib/barter";
+import { assessBarter, formatGapPercent } from "@/lib/barter";
 import { formatDateTime } from "@/lib/date";
 import { cn } from "@/lib/utils";
 
@@ -355,7 +355,7 @@ function BarterAssessmentNote({
         Penilaian nilai versi ini, termasuk uang penyeimbang:{" "}
         <span className="font-medium">{BARTER_VERDICT_LABELS[assessment.verdict]}</span>{" "}
         (selisih <Money amount={assessment.gapAmount} className="font-normal" />,{" "}
-        {assessment.gapPercent}%).
+        {formatGapPercent(assessment.gapPercent)}).
         {unbalanced && acknowledged
           ? " Peringatan sudah ditampilkan dan pertukaran tetap dilanjutkan."
           : null}{" "}

@@ -15,14 +15,10 @@ import {
 } from "@/components/ui/DropdownMenu";
 import { accountNav } from "@/lib/config/nav";
 import { signOut } from "@/features/auth";
+import { initialsOf } from "@/lib/profile";
 
 function initials(fullName: string): string {
-  return fullName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(fullName);
 }
 
 export function AccountMenu({

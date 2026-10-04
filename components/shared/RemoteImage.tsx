@@ -30,6 +30,11 @@ export function RemoteImage({
       loading={priority ? "eager" : "lazy"}
       decoding="async"
       onError={() => setFailedSrc(src)}
+      // Gambar dari HTML server bisa gagal SEBELUM hidrasi — `onError` React
+      // tidak pernah terpanggil untuknya. Periksa keadaannya saat terpasang.
+      ref={(element) => {
+        if (element?.complete && element.naturalWidth === 0) setFailedSrc(src);
+      }}
       className="absolute inset-0 size-full object-cover"
     />
   );

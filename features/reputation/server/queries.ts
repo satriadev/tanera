@@ -49,8 +49,10 @@ export async function getReviewPage(transactionId: string): Promise<ReviewPageDa
     listingTitle: listing?.title ?? "Listing",
     sellerName: db.profiles.find((p) => p.id === tx.supplier_id)?.full_name ?? "Penjual",
     eligibility,
-    usedLogisticsAdvice: db.logistics_advices.some((a) =>
-      deliveryIds.includes(a.delivery_id),
+    // Hanya saran dari AI (`model` terisi) yang ditanyakan — saran umum
+    // pengganti saat AI gagal bukan "Saran Logistik AI".
+    usedLogisticsAdvice: db.logistics_advices.some(
+      (a) => deliveryIds.includes(a.delivery_id) && a.model !== null,
     ),
     closesAt,
     existing: review

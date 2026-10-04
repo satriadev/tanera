@@ -34,6 +34,9 @@ import type { ImageSlotData } from "@/components/shared/ImageSlot";
  *  `partners` dan `testimonials` adalah klaim tentang pihak lain. Sebelum
  *  landing dibuka ke PUBLIK: ganti dengan yang nyata, atau kosongkan
  *  arraynya — bagiannya hilang sendiri dari halaman.
+ *
+ *  `Panen terkini` dan `Sebaran` TIDAK di sini: keduanya dibaca dari
+ *  database (`latest_public_listings()` dan `coverage_areas()`).
  * ────────────────────────────────────────────────────────────────────────
  */
 
@@ -316,33 +319,9 @@ export type Partner = {
   logo: ImageSlotData;
 };
 
-export const partners: readonly Partner[] = [
-  {
-    name: "Kelompok Tani Kota (contoh)",
-    role: "Pendampingan budidaya",
-    logo: noImage("Logo Kelompok Tani Kota"),
-  },
-  {
-    name: "Bank Sampah Warga (contoh)",
-    role: "Pengolahan kompos",
-    logo: noImage("Logo Bank Sampah Warga"),
-  },
-  {
-    name: "Koperasi RW (contoh)",
-    role: "Distribusi lingkungan",
-    logo: noImage("Logo Koperasi RW"),
-  },
-  {
-    name: "Penyuluh Pertanian (contoh)",
-    role: "Validasi materi edukasi",
-    logo: noImage("Logo Penyuluh Pertanian"),
-  },
-  {
-    name: "Komunitas Hidroponik (contoh)",
-    role: "Pelatihan warga",
-    logo: noImage("Logo Komunitas Hidroponik"),
-  },
-] as const;
+// Kosong sampai ada mitra sungguhan — CLAUDE.md melarang logo mitra rekaan.
+// Bagian landing-nya otomatis tersembunyi selama array ini kosong.
+export const partners: readonly Partner[] = [];
 
 /* --- Testimoni (DUMMY) ---------------------------------------------------- */
 
@@ -353,53 +332,6 @@ export type Testimonial = {
   avatar: ImageSlotData;
 };
 
-export const testimonials: readonly Testimonial[] = [
-  {
-    quote:
-      "Dulu cabai saya sering terbuang karena panennya barengan. Sekarang habis ditukar telur sama tetangga gang sebelah.",
-    name: "Bu Sri (contoh)",
-    role: "Menanam di 12 pot, Tembalang",
-    avatar: noImage("Foto Bu Sri"),
-  },
-  {
-    quote:
-      "Yang bikin saya berani transfer ke orang yang belum pernah ketemu itu uangnya ditahan dulu.",
-    name: "Rizky (contoh)",
-    role: "Pekerja kantor, Banyumanik",
-    avatar: noImage("Foto Rizky"),
-  },
-  {
-    quote:
-      "Pertanyaan soal kutu putih itu muncul tiap musim. Enaknya di sini jawabannya tersimpan.",
-    name: "Pak Dedi (contoh)",
-    role: "Ketua RW, 20 tahun bertani",
-    avatar: noImage("Foto Pak Dedi"),
-  },
-] as const;
-
-/* --- Peta sebaran (DUMMY) ------------------------------------------------- */
-
-/**
- * Titik pada peta sebaran.
- *
- * Koordinat sengaja dibulatkan ke area, bukan alamat — sama seperti
- * perilaku aplikasi yang sebenarnya (SPEC.md §9.9). Setelah katalog hidup,
- * ganti sumbernya dengan hasil `nearby_listings()`.
- */
-export type CoverageArea = {
-  area: string;
-  lat: number;
-  lng: number;
-  listings: number;
-};
-
-export const coverageCenter = { lat: -7.0255, lng: 110.4381, zoom: 12 } as const;
-
-export const coverageAreas: readonly CoverageArea[] = [
-  { area: "Tembalang", lat: -7.0513, lng: 110.4402, listings: 6 },
-  { area: "Banyumanik", lat: -7.0649, lng: 110.4272, listings: 4 },
-  { area: "Pedurungan", lat: -6.9924, lng: 110.4633, listings: 3 },
-  { area: "Gunungpati", lat: -7.0792, lng: 110.3764, listings: 3 },
-  { area: "Candisari", lat: -7.0239, lng: 110.4211, listings: 2 },
-  { area: "Semarang Tengah", lat: -6.9789, lng: 110.4203, listings: 2 },
-] as const;
+// Kosong sampai ada cerita warga sungguhan — CLAUDE.md melarang testimoni rekaan.
+// Bagian landing-nya otomatis tersembunyi selama array ini kosong.
+export const testimonials: readonly Testimonial[] = [];

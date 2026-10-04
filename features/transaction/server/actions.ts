@@ -74,7 +74,7 @@ export async function cancelTransaction(
  */
 export async function startPurchase(
   input: unknown,
-): Promise<ActionResult<{ threadId: string; transactionId: string }>> {
+): Promise<ActionResult<{ threadId: string; transactionId: string; reused: boolean }>> {
   const user = await requireOnboardedUser(); // 1
 
   const parsed = startPurchaseSchema.safeParse(input); // 2
@@ -94,6 +94,18 @@ export async function startPurchase(
   const verdict = canStartPurchase(user.id, listing, parsed.data.quantity); // 3
   if (verdict) return err(verdict);
 
+  // `start_purchase` memakai ulang transaksi yang masih berjalan untuk
+  // pasangan pembeli + listing ini; kuantitas baru diabaikan. Pengguna perlu
+  // diberi tahu, jadi transaksi berjalan dicatat lebih dulu.
+  const { data: open } = await supabase
+    .from("transactions")
+    .select("id")
+    .eq("listing_id", listing.id)
+    .eq("buyer_id", user.id)
+    .not("status", "in", "(completed,cancelled)")
+    .limit(1)
+    .maybeSingle();
+
   const { data, error } = await supabase.rpc("start_purchase", {
     // 4
     p_listing_id: listing.id,
@@ -111,5 +123,9 @@ export async function startPurchase(
 
   revalidatePath("/transaksi"); // 5
   revalidatePath("/obrolan");
-  return ok({ threadId: row.thread_id, transactionId: row.transaction_id });
+  return ok({
+    threadId: row.thread_id,
+    transactionId: row.transaction_id,
+    reused: open?.id === row.transaction_id,
+  });
 }

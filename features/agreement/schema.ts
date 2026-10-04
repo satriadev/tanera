@@ -32,6 +32,12 @@ export const termsItemSchema = z.object({
   unit: z.string(),
   /** Nilai baris (kuantitas × nilai acuan), rupiah utuh. */
   value: z.number().int().nonnegative(),
+  /**
+   * Item inventaris penawar (sisi pembeli barter). Dibaca
+   * `apply_completed_stock()` untuk mengurangi inventaris saat barter
+   * selesai. Opsional: kesepakatan lama tidak memuatnya.
+   */
+  inventoryItemId: z.string().uuid().optional(),
 });
 
 export const barterTermsSchema = z.object({

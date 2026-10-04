@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/Avatar";
 import { cn } from "@/lib/utils";
 
 import type { ChatThreadSummary, ThreadRoleFilter } from "../types";
+import { initialsOf } from "@/lib/profile";
 
 /**
  * Daftar ruang negosiasi. Satu baris = satu pasangan pengguna + satu listing
@@ -25,12 +26,7 @@ export function ThreadList({ threads }: { threads: ChatThreadSummary[] }) {
 }
 
 function initials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  return initialsOf(name);
 }
 
 function ThreadRow({ thread }: { thread: ChatThreadSummary }) {

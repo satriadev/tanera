@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LocationForm, getOwnLocationSettings } from "@/features/profile";
 
 export const metadata: Metadata = {
-  title: "Pengaturan Lokasi & Privasi | Tanera",
+  title: "Pengaturan Lokasi & Privasi",
   description:
     "Ubah titik koordinat, alamat lengkap, dan radius jelajah pasar lokal Anda.",
   robots: { index: false },

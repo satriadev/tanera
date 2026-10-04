@@ -232,7 +232,10 @@ function adviceFor(db: TradeData, deliveryId: string): LogisticsAdviceView | nul
   };
 }
 
-function nextStepFor(delivery: TradeDelivery): DeliveryView["nextStep"] {
+function nextStepFor(
+  delivery: TradeDelivery,
+  usesEscrow: boolean,
+): DeliveryView["nextStep"] {
   switch (delivery.status) {
     case "awaiting_confirmation":
       return {
@@ -256,7 +259,9 @@ function nextStepFor(delivery: TradeDelivery): DeliveryView["nextStep"] {
       return {
         to: "arrived",
         label: "Tandai Tiba",
-        hint: "Hitung mundur 72 jam pelepasan dana dimulai saat barang ditandai tiba.",
+        hint: usesEscrow
+          ? "Hitung mundur 72 jam pelepasan dana dimulai saat barang ditandai tiba."
+          : "Penerima diminta memeriksa barang lalu mengonfirmasi penerimaan.",
       };
     default:
       return null;
@@ -344,7 +349,9 @@ export async function getDeliveryOverview(
           delivery.status !== "awaiting_confirmation" &&
           !finished,
         nextStep:
-          viewerIsSender && !finished && !paymentPending ? nextStepFor(delivery) : null,
+          viewerIsSender && !finished && !paymentPending
+            ? nextStepFor(delivery, tx.escrow_state !== "none")
+            : null,
         canReportLocation:
           viewerIsSender && delivery.status === "in_transit" && !finished,
         canConfirm: !viewerIsSender && delivery.status === "arrived" && !finished,

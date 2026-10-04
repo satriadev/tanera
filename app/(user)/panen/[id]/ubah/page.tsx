@@ -7,7 +7,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata = {
-  title: "Ubah Listing | Tanera",
+  title: "Ubah Listing",
   description: "Perbarui detail listing panen Anda.",
 };
 
@@ -46,6 +46,7 @@ export default async function UbahListingPage({
 
       <ListingForm
         userId={user.id}
+        trustScore={user.trustScore}
         categories={categoriesResult.data}
         initialData={listing}
       />

@@ -8,7 +8,7 @@ import { PlantDoctorScanner } from "@/features/plant-doctor";
 import { requireUserPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
-  title: "Dokter Tanaman | Tanera",
+  title: "Dokter Tanaman",
   description:
     "Pindai tanaman Anda untuk mendeteksi gejala penyakit atau menilai kualitas hasil panen dengan AI Tanera.",
 };
