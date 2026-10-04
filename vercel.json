@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/trust-score-recompute",
+      "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/cron/escrow-autorelease",
+      "schedule": "0 20 * * *"
+    },
+    {
+      "path": "/api/cron/payment-reconcile",
+      "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/cron/logistics-advice",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/cron/forum-assistant",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/forum-weekly-hits",
+      "schedule": "30 18 * * *"
+    }
+  ]
+}
