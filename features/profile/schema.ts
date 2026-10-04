@@ -51,3 +51,8 @@ export const updateLocationSchema = z.object({
 });
 
 export type UpdateLocationInput = z.infer<typeof updateLocationSchema>;
+
+/** AUTH-10 — blokir / buka blokir pengguna lain. */
+export const blockUserSchema = z.object({
+  userId: z.uuid(),
+});

@@ -161,21 +161,19 @@ export function OnboardingWizard({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-all sm:max-w-xl">
+    <div className="mx-auto flex w-full max-w-lg flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-sm transition-all sm:max-w-xl">
       {/* Header Langkah Onboarding */}
       <div className="border-b border-border bg-surface p-5 pb-4 sm:p-7 sm:pb-6 md:p-8">
         <div className="mb-4 flex items-center justify-between gap-3">
           <Logo withWordmark />
-          <span className="rounded-full border border-brand-100 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-primary">
+          <span className="rounded-full border border-brand-100 bg-brand-50 px-2.5 py-1 text-caption font-semibold text-primary">
             Langkah {step} dari 3
           </span>
         </div>
 
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-            Selamat Datang di Tanera
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+          <h1 className="text-h1 text-foreground">Selamat Datang di Tanera</h1>
+          <p className="mt-1 text-caption text-muted-foreground sm:text-sm">
             Lengkapi data dasar untuk mulai terhubung dengan ekosistem pangan lokal.
           </p>
         </div>
@@ -196,10 +194,10 @@ export function OnboardingWizard({
                     !isActive && !isCompleted && "text-muted-foreground",
                   )}
                 >
-                  <div className="flex items-center gap-1.5 text-xs sm:text-sm">
+                  <div className="flex items-center gap-1.5 text-caption sm:text-sm">
                     <span
                       className={cn(
-                        "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-medium",
+                        "flex size-5 shrink-0 items-center justify-center rounded-full text-caption font-medium",
                         isCompleted
                           ? "bg-primary text-primary-foreground"
                           : isActive
@@ -241,10 +239,8 @@ export function OnboardingWizard({
           {step === 1 && (
             <div className="space-y-5 duration-200 animate-in fade-in">
               <div>
-                <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                  1. Identitas & Profil Publik
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                <h2 className="text-h3 text-foreground">1. Identitas & Profil Publik</h2>
+                <p className="mt-0.5 text-caption text-muted-foreground sm:text-sm">
                   Identitas yang akan dilihat oleh tetangga dan komunitas pangan lokal.
                 </p>
               </div>
@@ -287,7 +283,7 @@ export function OnboardingWizard({
                 </FormField>
 
                 {/* Pratinjau Tautan Profil */}
-                <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-muted p-3 text-xs text-muted-foreground sm:p-3.5">
+                <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-muted p-3 text-caption text-muted-foreground sm:p-3.5">
                   <Compass className="size-4 shrink-0 text-primary" />
                   <div className="truncate">
                     <span>Tautan profil Anda: </span>
@@ -304,10 +300,8 @@ export function OnboardingWizard({
           {step === 2 && (
             <div className="space-y-5 duration-200 animate-in fade-in">
               <div>
-                <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                  2. Titik Lokasi & Alamat
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                <h2 className="text-h3 text-foreground">2. Titik Lokasi & Alamat</h2>
+                <p className="mt-0.5 text-caption text-muted-foreground sm:text-sm">
                   Digunakan untuk menghitung jarak pangan terdekat secara hiperlokal.
                 </p>
               </div>
@@ -322,7 +316,7 @@ export function OnboardingWizard({
                   <div className="text-sm font-semibold text-foreground">
                     Titik Koordinat Terpasang
                   </div>
-                  <div className="mt-0.5 font-mono text-xs text-muted-foreground">
+                  <div className="mt-0.5 font-mono text-caption text-muted-foreground">
                     Lat: {lat.toFixed(4)}, Lng: {lng.toFixed(4)}
                   </div>
                 </div>
@@ -344,7 +338,7 @@ export function OnboardingWizard({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="w-full text-xs text-muted-foreground sm:w-auto"
+                    className="w-full text-caption text-muted-foreground sm:w-auto"
                     onClick={() => {
                       setValue("lat", Number((lat + 0.0012).toFixed(5)));
                       setValue("lng", Number((lng + 0.0015).toFixed(5)));
@@ -357,7 +351,7 @@ export function OnboardingWizard({
               </div>
 
               {/* Kartu Privasi Lokasi */}
-              <div className="flex items-start gap-2.5 rounded-lg border border-brand-100 bg-brand-50 p-3 text-xs text-brand-900 sm:p-3.5">
+              <div className="flex items-start gap-2.5 rounded-lg border border-brand-100 bg-brand-50 p-3 text-caption text-brand-900 sm:p-3.5">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
                 <div>
                   <strong className="font-semibold">Privasi Terjamin:</strong> Titik
@@ -404,10 +398,8 @@ export function OnboardingWizard({
           {step === 3 && (
             <div className="space-y-5 duration-200 animate-in fade-in">
               <div>
-                <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                  3. Radius Jelajah Pangan
-                </h2>
-                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                <h2 className="text-h3 text-foreground">3. Radius Jelajah Pangan</h2>
+                <p className="mt-0.5 text-caption text-muted-foreground sm:text-sm">
                   Jangkauan jarak untuk menemukan hasil panen, barter, atau mengantar
                   pesanan.
                 </p>
@@ -421,10 +413,10 @@ export function OnboardingWizard({
               >
                 <div className="space-y-4 rounded-lg border border-border bg-surface-muted p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+                    <span className="text-caption font-medium text-muted-foreground sm:text-sm">
                       Radius Terpilih
                     </span>
-                    <span className="font-mono text-xl font-bold text-primary sm:text-2xl">
+                    <span className="text-numeric text-h2 text-primary">
                       {radiusKm}{" "}
                       <span className="text-sm font-normal text-muted-foreground">
                         km
@@ -443,7 +435,7 @@ export function OnboardingWizard({
 
                   {/* Tombol Pilihan Cepat */}
                   <div className="space-y-1.5 pt-1">
-                    <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <span className="text-caption font-medium uppercase tracking-wider text-muted-foreground">
                       Pilihan Cepat:
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -455,7 +447,7 @@ export function OnboardingWizard({
                             setValue("radiusKm", km, { shouldValidate: true })
                           }
                           className={cn(
-                            "rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
+                            "rounded-lg px-3 py-1.5 text-caption font-medium transition-all",
                             radiusKm === km
                               ? "bg-primary text-primary-foreground shadow-sm"
                               : "border border-border bg-surface text-foreground hover:bg-surface-muted",
@@ -470,12 +462,12 @@ export function OnboardingWizard({
               </FormField>
 
               {/* Deskripsi Jangkauan */}
-              <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-muted p-3.5 text-xs text-foreground sm:text-sm">
+              <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-muted p-3.5 text-caption text-foreground sm:text-sm">
                 <Compass className="mt-0.5 size-4 shrink-0 text-primary" />
                 <p>{getRadiusDescription(radiusKm)}</p>
               </div>
 
-              <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-muted p-3 text-xs text-muted-foreground">
+              <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-muted p-3 text-caption text-muted-foreground">
                 <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                 <div>
                   <span className="font-semibold text-foreground">Catatan:</span> Anda

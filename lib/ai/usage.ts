@@ -52,15 +52,12 @@ export async function checkRateLimit(
   try {
     const supabase =
       opts.client ?? (await (await import("@/lib/supabase/server")).createClient());
-    const { data, error } = await supabase.rpc(
-      "consume_ai_quota" as never,
-      {
-        p_feature: AI_FEATURE_DB[feature],
-        p_hourly: config.hourly,
-        p_daily: config.daily,
-        p_user_id: opts.userId,
-      } as never,
-    );
+    const { data, error } = await supabase.rpc("consume_ai_quota", {
+      p_feature: AI_FEATURE_DB[feature],
+      p_hourly: config.hourly,
+      p_daily: config.daily,
+      p_user_id: opts.userId,
+    });
     if (error) {
       logger.error("checkRateLimit: pembatas tidak tersedia — tolak", {
         feature,

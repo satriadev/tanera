@@ -3,9 +3,22 @@
 import * as React from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer, Tooltip } from "react-leaflet";
 
-import { coverageAreas, coverageCenter } from "@/lib/content/landing";
-
 import "leaflet/dist/leaflet.css";
+
+/**
+ * Satu area pada peta sebaran. Titiknya rata-rata koordinat yang sudah
+ * ter-snap grid (SPEC.md §9.9) — area, bukan alamat.
+ */
+export type CoverageArea = {
+  area: string;
+  lat: number;
+  lng: number;
+  listings: number;
+};
+
+/** Pusat cadangan bila belum ada area sama sekali: wilayah pilot. */
+const FALLBACK_CENTER = { lat: -7.0255, lng: 110.4381 } as const;
+const DEFAULT_ZOOM = 12;
 
 /**
  * Peta sebaran area.
@@ -39,14 +52,21 @@ function readToken(name: string): string {
   return value.trim() || "currentColor";
 }
 
-export function CoverageMap() {
-  const maxListings = Math.max(...coverageAreas.map((area) => area.listings), 1);
+export function CoverageMap({ areas }: { areas: readonly CoverageArea[] }) {
+  const center =
+    areas.length > 0
+      ? {
+          lat: areas.reduce((sum, area) => sum + area.lat, 0) / areas.length,
+          lng: areas.reduce((sum, area) => sum + area.lng, 0) / areas.length,
+        }
+      : FALLBACK_CENTER;
+  const maxListings = Math.max(...areas.map((area) => area.listings), 1);
   const [brand] = React.useState(() => readToken("--brand-500"));
 
   return (
     <MapContainer
-      center={[coverageCenter.lat, coverageCenter.lng]}
-      zoom={coverageCenter.zoom}
+      center={[center.lat, center.lng]}
+      zoom={DEFAULT_ZOOM}
       scrollWheelZoom={false}
       className="h-full w-full"
       // Peta bukan konten utama halaman; jangan menarik fokus keyboard
@@ -58,7 +78,7 @@ export function CoverageMap() {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      {coverageAreas.map((area) => (
+      {areas.map((area) => (
         <CircleMarker
           key={area.area}
           center={[area.lat, area.lng]}

@@ -19,7 +19,7 @@ export default function ForumBaruLoading() {
       <Skeleton className="h-12 w-full rounded-lg" />
 
       {/* Form skeleton */}
-      <div className="space-y-6 rounded-xl border border-border bg-surface p-5 sm:p-6">
+      <div className="space-y-6 rounded-lg border border-border bg-surface p-5 sm:p-6">
         {/* Kind selector */}
         <div className="space-y-2">
           <Skeleton className="h-4 w-24" />

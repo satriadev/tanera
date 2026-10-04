@@ -10,11 +10,9 @@ export function ForumHeader() {
           <div className="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-primary">
             <MessagesSquare className="size-5" aria-hidden="true" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Forum Komunitas
-          </h1>
+          <h1 className="text-h1 text-foreground">Forum Komunitas</h1>
         </div>
-        <p className="text-xs text-muted-foreground sm:text-sm">
+        <p className="text-caption text-muted-foreground sm:text-sm">
           Ruang warga prosumer berbagi tips budidaya pekarangan, tanya kendala hama, dan
           berdiskusi.
         </p>
@@ -24,7 +22,7 @@ export function ForumHeader() {
         <Button
           asChild
           variant="primary"
-          className="w-full gap-2 font-semibold shadow-sm sm:w-auto"
+          className="w-full gap-2 font-semibold sm:w-auto"
         >
           <Link href="/forum/baru">
             <Plus className="size-4" aria-hidden="true" />

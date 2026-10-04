@@ -92,6 +92,9 @@ export async function sendMessage(input: unknown): Promise<ActionResult<ChatMess
     )
     .single();
   if (error || !row) {
+    // AUTH-10: trigger `chat_messages_reject_blocked` menolak pesan antar
+    // pengguna yang saling memblokir.
+    if (error?.code === "TB403") return err("USER_BLOCKED");
     logger.error("chat.sendMessage gagal", { code: error?.code });
     return err("MESSAGE_SEND_FAILED");
   }

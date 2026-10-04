@@ -16,7 +16,7 @@ export default function UlasanLoading() {
       </div>
 
       {/* Kartu transaksi */}
-      <div className="space-y-4 rounded-xl border border-border bg-surface p-5">
+      <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
         <Skeleton className="h-4 w-32" />
         <div className="flex items-start gap-3">
           <Skeleton className="size-9 rounded-lg" />
@@ -41,7 +41,7 @@ export default function UlasanLoading() {
       </div>
 
       {/* Skor kejujuran */}
-      <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+      <div className="space-y-3 rounded-lg border border-border bg-surface p-5">
         <div className="space-y-1">
           <Skeleton className="h-4 w-36" />
           <Skeleton className="h-3.5 w-64" />
@@ -55,7 +55,7 @@ export default function UlasanLoading() {
       </div>
 
       {/* Skor kualitas */}
-      <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+      <div className="space-y-3 rounded-lg border border-border bg-surface p-5">
         <div className="space-y-1">
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-3.5 w-56" />
@@ -69,7 +69,7 @@ export default function UlasanLoading() {
       </div>
 
       {/* Teks ulasan */}
-      <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+      <div className="space-y-3 rounded-lg border border-border bg-surface p-5">
         <div className="space-y-1">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-3.5 w-72" />

@@ -5,7 +5,6 @@ import { ToggleRight } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { Alert } from "@/components/ui/Alert";
 import { FeatureFlagList } from "@/features/moderation";
 import { listFeatureFlags } from "@/features/moderation/server/queries";
 
@@ -14,8 +13,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * Sakelar fitur (feature flag) — SPEC.md §4.5, §10.7. Hanya-baca sampai ada kebijakan tulis
- * untuk moderator; lihat `FeatureFlagList`.
+ * Sakelar fitur (feature flag) — SPEC.md §4.5, §10.7. Moderator menyalakan
+ * atau mematikan fitur AI; perubahan berlaku tanpa deploy ulang.
  */
 export default async function AdminFlagsPage() {
   const result = await listFeatureFlags();
@@ -24,7 +23,7 @@ export default async function AdminFlagsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Sakelar Fitur"
-        description="Status fitur AI yang dapat dimatikan saat kuota free tier Gemini sering habis."
+        description="Matikan fitur AI saat kuota free tier Gemini sering habis. Perubahan berlaku seketika."
         action={
           <Link
             href="/admin/laporan"
@@ -34,12 +33,6 @@ export default async function AdminFlagsPage() {
           </Link>
         }
       />
-
-      <Alert tone="info" title="Diubah lewat SQL editor">
-        Sakelar belum dapat diubah dari halaman ini. Ubah nilai <code>enabled</code> di
-        tabel <code>feature_flags</code> lewat Supabase SQL Editor; perubahan berlaku
-        tanpa deploy ulang.
-      </Alert>
 
       {!result.ok ? (
         <ErrorState code={result.code} />

@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 
+import type { CoverageArea } from "@/components/shared/CoverageMap";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 /**
@@ -24,6 +25,6 @@ const CoverageMap = dynamic(
   },
 );
 
-export function CoverageMapPanel() {
-  return <CoverageMap />;
+export function CoverageMapPanel({ areas }: { areas: readonly CoverageArea[] }) {
+  return <CoverageMap areas={areas} />;
 }

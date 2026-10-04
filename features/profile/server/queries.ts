@@ -62,3 +62,63 @@ export async function getOwnLocationSettings(): Promise<UserLocationDetail> {
     radiusKm: profile?.search_radius_m ? Math.round(profile.search_radius_m / 1000) : 5,
   };
 }
+
+export type BlockedUser = {
+  id: string;
+  username: string;
+  fullName: string;
+  avatarUrl: string | null;
+  blockedAt: string;
+};
+
+/** AUTH-10 — daftar pengguna yang diblokir pengguna saat ini. */
+export async function listBlockedUsers(): Promise<BlockedUser[]> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("user_blocks")
+    .select("blocked_id, created_at")
+    .eq("blocker_id", user.id)
+    .order("created_at", { ascending: false });
+  if (error) throw new AppError("UNKNOWN", { cause: error });
+  if (data.length === 0) return [];
+
+  const { data: profiles } = await supabase
+    .from("profiles")
+    .select("id, username, full_name, avatar_url")
+    .in(
+      "id",
+      data.map((row) => row.blocked_id),
+    );
+  return data.map((row) => {
+    const profile = profiles?.find((p) => p.id === row.blocked_id);
+    return {
+      id: row.blocked_id,
+      username: profile?.username ?? "",
+      fullName: profile?.full_name ?? "Warga Tanera",
+      avatarUrl: profile?.avatar_url ?? null,
+      blockedAt: row.created_at,
+    };
+  });
+}
+
+/**
+ * Status blokir antara pengguna saat ini dan `otherId`.
+ * `byMe` = saya yang memblokir (dapat dibuka); `either` = salah satu arah.
+ */
+export async function getBlockStatus(
+  otherId: string,
+): Promise<{ byMe: boolean; either: boolean }> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const [mine, either] = await Promise.all([
+    supabase
+      .from("user_blocks")
+      .select("blocked_id")
+      .eq("blocker_id", user.id)
+      .eq("blocked_id", otherId)
+      .maybeSingle(),
+    supabase.rpc("is_blocked_between", { p_a: user.id, p_b: otherId }),
+  ]);
+  return { byMe: Boolean(mine.data), either: either.data === true };
+}

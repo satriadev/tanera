@@ -14,7 +14,7 @@ export function ForumFeed({ posts, hasFilters }: ForumFeedProps) {
 
   return (
     <div className="space-y-3.5 sm:space-y-4">
-      <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between px-1 text-caption text-muted-foreground">
         <span>
           Menampilkan <strong className="text-foreground">{posts.length}</strong> topik
           diskusi

@@ -15,6 +15,7 @@ export { BadgeGrid } from "./components/BadgeGrid";
 export { ReviewsList } from "./components/ReviewsList";
 export { PublicProfileSkeleton } from "./components/PublicProfileSkeleton";
 export { TrustScoreHistory } from "./components/TrustScoreHistory";
+export { ALL_BADGES } from "./constants";
 
 export {
   getPublicProfileByUsername,

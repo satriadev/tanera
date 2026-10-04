@@ -34,18 +34,18 @@ function BadgeItem({ badge, isLast }: { badge: BadgeDetail; isLast: boolean }) {
               {badge.name}
             </span>
             {badge.isEarned ? (
-              <span className="inline-flex items-center rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-primary">
+              <span className="inline-flex items-center rounded-sm border border-brand-200 bg-brand-50 px-2 py-0.5 text-caption font-medium text-primary">
                 Diraih
               </span>
             ) : (
-              <span className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
+              <span className="inline-flex items-center rounded-sm border border-border bg-surface-muted px-2 py-0.5 text-caption font-normal text-muted-foreground">
                 Belum
               </span>
             )}
           </div>
           <p
             className={cn(
-              "mt-0.5 text-xs leading-relaxed sm:text-sm",
+              "mt-0.5 text-caption leading-relaxed sm:text-sm",
               badge.isEarned ? "text-muted-foreground" : "text-muted-foreground/70",
             )}
           >

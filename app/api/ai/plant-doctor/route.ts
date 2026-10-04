@@ -17,6 +17,7 @@ import { findCachedDiagnosis } from "@/features/plant-doctor/server/queries";
 import { logger } from "@/lib/logger";
 import { env } from "@/lib/config/env";
 import { createClient } from "@/lib/supabase/server";
+import type { Json, TablesInsert } from "@/types/database";
 
 /**
  * POST /api/ai/plant-doctor
@@ -113,99 +114,89 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, diagnosisId: cachedId, fromCache: true });
   }
 
-  // 6. Panggil AI. Tanpa GEMINI_API_KEY `callAi` gagal → DIAGNOSIS_FAILED;
-  //    tidak ada diagnosis tiruan — hasil palsu berlabel AI menyesatkan.
-  const result =
-    mode === "disease"
-      ? await callAi({
-          feature: "plant-doctor",
-          userId: user.id,
-          prompt: buildDiseaseDiagnosisPrompt(context),
-          images: [{ mimeType, data: imageBytes }],
-          schema: plantDiseaseSchema,
-          timeoutMs: 20_000,
-          temperature: 0.2,
-        })
-      : await callAi({
-          feature: "harvest-quality",
-          userId: user.id,
-          prompt: buildHarvestQualityPrompt(context),
-          images: [{ mimeType, data: imageBytes }],
-          schema: harvestQualitySchema,
-          timeoutMs: 20_000,
-          temperature: 0.2,
-        });
+  // 6–7. Panggil AI (tanpa GEMINI_API_KEY `callAi` gagal → DIAGNOSIS_FAILED;
+  //      tidak ada diagnosis tiruan), lalu susun baris yang akan disimpan.
+  const failed = (message = "Diagnosis gagal. Coba lagi atau tanyakan ke warga.") =>
+    NextResponse.json({ ok: false, code: "DIAGNOSIS_FAILED", message }, { status: 503 });
+  const disabledMessage =
+    "Dokter Tanaman sedang tidak tersedia. Tanyakan dulu ke warga di forum.";
 
-  if (!result.ok) {
-    // Degradasi sesuai SPEC.md §9.10 — tidak ada hasil separuh
-    logger.warn("plant-doctor: callAi gagal", { code: result.code });
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "DIAGNOSIS_FAILED",
-        message: "Diagnosis gagal. Coba lagi atau tanyakan ke warga.",
-      },
-      { status: 503 },
-    );
-  }
-
-  const diagnosisData = result.data as Record<string, unknown>;
-  const modelName = env.server.GEMINI_MODEL;
-
-  // 7. Pasca-pemrosesan dan guard bahan terlarang
-  const isLowConfidence =
-    !diagnosisData.isPlant || (diagnosisData.confidence as number) < 0.6;
-
-  // Guard bahan terlarang (hanya untuk mode disease dengan steps)
-  if (mode === "disease" && !isLowConfidence && diagnosisData.steps) {
-    const guardResult = guardMaterials(
-      diagnosisData.steps as Array<{
-        action: string;
-        materials: string[];
-        timing: string;
-      }>,
-    );
-
-    if (!guardResult.ok) {
-      logger.warn("plant-doctor: guard menangkap bahan terlarang — tolak respons AI", {
-        found: guardResult.found,
-      });
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "DIAGNOSIS_FAILED",
-          message: "Diagnosis gagal. Coba lagi atau tanyakan ke warga.",
-        },
-        { status: 503 },
-      );
-    }
-  }
-
-  // 8. Simpan ke plant_diagnoses via klien sesi pengguna (RLS pemilik)
-  const insertPayload: Record<string, unknown> = {
+  const base = {
     user_id: user.id,
     mode,
     image_path: imagePath,
     image_hash: imageHash,
-    context_input: context ?? null,
-    model: modelName,
-    confidence: diagnosisData.confidence,
-    low_confidence: isLowConfidence,
+    context_input: (context ?? null) as Json,
+    model: env.server.GEMINI_MODEL,
   };
+  let insertPayload: TablesInsert<"plant_diagnoses">;
 
   if (mode === "disease") {
-    insertPayload.condition_name = isLowConfidence ? null : diagnosisData.conditionName;
-    insertPayload.cause_summary = isLowConfidence ? null : diagnosisData.causeSummary;
-    insertPayload.steps = isLowConfidence ? null : diagnosisData.steps;
-    insertPayload.prevention = isLowConfidence ? null : diagnosisData.prevention;
-    insertPayload.retake_guidance = diagnosisData.retakeGuidance ?? null;
+    const result = await callAi({
+      feature: "plant-doctor",
+      userId: user.id,
+      prompt: buildDiseaseDiagnosisPrompt(context),
+      images: [{ mimeType, data: imageBytes }],
+      schema: plantDiseaseSchema,
+      timeoutMs: 20_000,
+      temperature: 0.2,
+    });
+    if (!result.ok) {
+      logger.warn("plant-doctor: callAi gagal", { code: result.code });
+      return failed(result.code === "DISABLED" ? disabledMessage : undefined);
+    }
+    const d = result.data;
+    // DOC-05: bukan tanaman, keyakinan < 0,60, atau hasil tidak lengkap →
+    // tanpa diagnosis, hanya panduan foto ulang. (Hasil "yakin" tanpa nama
+    // kondisi atau tanpa tepat 3 langkah ditolak constraint database.)
+    const low = !d.isPlant || d.confidence < 0.6 || !d.conditionName || !d.steps;
+    if (!low && d.steps) {
+      const guard = guardMaterials(d.steps);
+      if (!guard.ok) {
+        logger.warn("plant-doctor: guard menangkap bahan terlarang — tolak respons AI", {
+          found: guard.found,
+        });
+        return failed();
+      }
+    }
+    insertPayload = {
+      ...base,
+      confidence: d.confidence,
+      low_confidence: low,
+      condition_name: low ? null : d.conditionName,
+      cause_summary: low ? null : d.causeSummary,
+      steps: low ? null : (d.steps as unknown as Json),
+      prevention: low ? null : d.prevention,
+      retake_guidance: (d.retakeGuidance ?? null) as Json,
+    };
   } else {
-    insertPayload.sellability = isLowConfidence ? null : diagnosisData.sellability;
-    insertPayload.shelf_life_days = isLowConfidence ? null : diagnosisData.shelfLifeDays;
-    insertPayload.observations = isLowConfidence ? null : diagnosisData.observations;
-    insertPayload.handling_notes = isLowConfidence ? null : diagnosisData.handlingNotes;
+    const result = await callAi({
+      feature: "harvest-quality",
+      userId: user.id,
+      prompt: buildHarvestQualityPrompt(context),
+      images: [{ mimeType, data: imageBytes }],
+      schema: harvestQualitySchema,
+      timeoutMs: 20_000,
+      temperature: 0.2,
+    });
+    if (!result.ok) {
+      logger.warn("plant-doctor: callAi gagal", { code: result.code });
+      return failed(result.code === "DISABLED" ? disabledMessage : undefined);
+    }
+    const d = result.data;
+    const low = !d.isPlant || d.confidence < 0.6;
+    insertPayload = {
+      ...base,
+      confidence: d.confidence,
+      low_confidence: low,
+      sellability: low ? null : d.sellability,
+      shelf_life_days: low ? null : d.shelfLifeDays,
+      observations: (low ? null : d.observations) as Json,
+      handling_notes: (low ? null : d.handlingNotes) as Json,
+    };
   }
 
+  // 8. Simpan ke plant_diagnoses via klien sesi pengguna (RLS pemilik)
   const { data: savedDiagnosis, error: saveError } = await supabase
     .from("plant_diagnoses")
     .insert(insertPayload)

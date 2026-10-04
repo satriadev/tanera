@@ -62,6 +62,7 @@ export function rpcErrorCode(
     (
       {
         "42501": "FORBIDDEN", // insufficient_privilege
+        TB403: "USER_BLOCKED", // AUTH-10, migrasi 20261004001100_user_blocks.sql
         P0002: "NOT_FOUND", // no_data_found
         "23514": "VALIDATION_FAILED", // check_violation
         "23001": "TRANSACTION_INVALID_TRANSITION", // restrict_violation

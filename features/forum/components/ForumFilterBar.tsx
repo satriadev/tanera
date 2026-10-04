@@ -74,7 +74,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+    <div className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
       {/* 1. Baris Tab Utama */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-4">
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
@@ -86,9 +86,9 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
                 type="button"
                 onClick={() => updateQuery({ tab: tab.id })}
                 className={cn(
-                  "flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-all sm:text-sm",
+                  "flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-caption font-semibold transition-all sm:text-sm",
                   isActive
-                    ? "bg-primary text-primary-foreground shadow-sm"
+                    ? "bg-primary text-primary-foreground"
                     : "bg-surface-muted text-muted-foreground hover:bg-surface-brand hover:text-primary",
                 )}
               >
@@ -107,7 +107,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
             variant="secondary"
             size="sm"
             onClick={() => setShowMobileFilters(!showMobileFilters)}
-            className="h-8 gap-1.5 text-xs"
+            className="h-8 gap-1.5 text-caption"
           >
             <SlidersHorizontal className="size-3.5" />
             <span>Filter</span>
@@ -131,7 +131,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               iconLeft={Search}
-              className="h-9 text-xs sm:text-sm"
+              className="h-9 text-caption sm:text-sm"
             />
             {searchQuery ? (
               <button
@@ -148,7 +148,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
           <select
             value={activeCategory}
             onChange={(e) => updateQuery({ category: e.target.value })}
-            className="h-9 rounded-md border border-input bg-surface px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 sm:text-sm"
+            className="h-9 rounded-md border border-input bg-surface px-3 py-1 text-caption font-medium text-foreground transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 sm:text-sm"
             aria-label="Filter kategori forum"
           >
             <option value="semua">Semua Komoditas</option>
@@ -165,7 +165,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
             onChange={(e) =>
               updateQuery({ status: e.target.value as ForumFilterParams["status"] })
             }
-            className="h-9 rounded-md border border-input bg-surface px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 sm:text-sm"
+            className="h-9 rounded-md border border-input bg-surface px-3 py-1 text-caption font-medium text-foreground transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 sm:text-sm"
             aria-label="Filter status jawaban"
           >
             {FORUM_STATUS_OPTIONS.map((opt) => (
@@ -179,7 +179,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
         {/* 3. Baris Pills Urutan (Sorting) */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 hidden text-[11px] font-medium text-muted-foreground lg:inline">
+            <span className="mr-1 hidden text-caption font-medium text-muted-foreground lg:inline">
               Urutkan:
             </span>
             {FORUM_SORT_OPTIONS.map((sort) => {
@@ -190,7 +190,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
                   type="button"
                   onClick={() => updateQuery({ sort: sort.id })}
                   className={cn(
-                    "flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-all",
+                    "flex items-center gap-1 rounded-sm border px-2.5 py-1 text-caption font-medium transition-all",
                     isActive
                       ? "border-primary/40 bg-brand-50 font-semibold text-primary"
                       : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
@@ -211,7 +211,7 @@ export function ForumFilterBar({ categories, currentFilters }: ForumFilterBarPro
             <button
               type="button"
               onClick={resetAllFilters}
-              className="text-xs text-muted-foreground hover:text-danger hover:underline"
+              className="text-caption text-muted-foreground hover:text-danger hover:underline"
             >
               Reset semua filter
             </button>

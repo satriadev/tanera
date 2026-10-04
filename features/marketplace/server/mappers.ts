@@ -1,4 +1,6 @@
+import type { ListingPreview } from "@/components/shared/ListingPreviewCard";
 import { snapToGrid } from "@/lib/geo";
+import { publicStorageUrl, STORAGE_BUCKETS } from "@/lib/storage";
 import type {
   ListingSummary,
   MarketplaceDetail,
@@ -81,6 +83,7 @@ export function mapRowToListingDetail(
       avatar_url: string | null;
       trust_score: number;
       area_label: string | null;
+      completed_transactions?: number;
     } | null;
     created_at: string;
     updated_at: string;
@@ -116,7 +119,8 @@ export function mapRowToListingDetail(
       fullName: listing.supplier?.full_name || "Warga",
       avatarUrl: listing.supplier?.avatar_url || null,
       trustScore: listing.supplier?.trust_score ?? 60,
-      completedTransactions: 0,
+      // Tanpa angka ini setiap penjual tampil sebagai `Warga Baru` (AUTH-09).
+      completedTransactions: listing.supplier?.completed_transactions ?? 0,
       badges: [],
       areaLabel: listing.supplier?.area_label || null,
     },
@@ -150,5 +154,41 @@ export function mapRowToMapItem(
     lng: snapped.lng,
     supplierName: summary.supplierName,
     supplierTrustScore: summary.supplierTrustScore,
+  };
+}
+
+/**
+ * Memetakan baris `latest_public_listings()` ke kartu pratinjau landing.
+ * Path foto diubah ke URL publik di sini, karena kartu dirender tanpa
+ * pengetahuan bucket.
+ */
+export function mapRowToListingPreview(row: {
+  id: string;
+  title: string;
+  category_name: string;
+  unit: string;
+  quantity_available: number;
+  trade_mode: string;
+  price_per_unit: number | null;
+  area_label: string | null;
+  image_path: string | null;
+  supplier_name: string;
+  supplier_trust_score: number;
+}): ListingPreview {
+  const tradeMode = row.trade_mode as TradeMode;
+
+  return {
+    id: row.id,
+    title: row.title,
+    categoryName: row.category_name,
+    unit: row.unit,
+    quantityAvailable: Number(row.quantity_available),
+    tradeMode,
+    pricePerUnit: tradeMode === "barter" ? null : row.price_per_unit,
+    areaLabel: row.area_label ?? "Lokasi tidak disebut",
+    distanceM: null,
+    supplierName: row.supplier_name,
+    supplierTrustScore: row.supplier_trust_score,
+    imagePath: publicStorageUrl(STORAGE_BUCKETS.listingImages, row.image_path),
   };
 }

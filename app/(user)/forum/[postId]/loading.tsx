@@ -15,7 +15,7 @@ export default function ForumPostLoading() {
           </div>
 
           {/* Post card */}
-          <div className="space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6">
+          <div className="space-y-4 rounded-lg border border-border bg-surface p-5 sm:p-6">
             {/* Badges */}
             <div className="flex gap-2">
               <Skeleton className="h-6 w-24 rounded-full" />
@@ -58,16 +58,16 @@ export default function ForumPostLoading() {
         </div>
 
         {/* Comment section skeleton */}
-        <div className="space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5 sm:p-6">
           <Skeleton className="h-6 w-32" />
 
           {/* Comment box */}
-          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-28 w-full rounded-lg" />
 
           {/* Comments */}
           {[1, 2, 3].map((i) => (
             <div key={i} className="space-y-2.5">
-              <div className="space-y-3 rounded-xl border border-border p-4">
+              <div className="space-y-3 rounded-lg border border-border p-4">
                 <div className="flex items-center gap-2.5">
                   <Skeleton className="size-8 rounded-full" />
                   <div className="space-y-1">
@@ -87,7 +87,7 @@ export default function ForumPostLoading() {
 
               {/* Reply */}
               {i === 1 && (
-                <div className="ml-10 space-y-3 rounded-xl border border-border p-4">
+                <div className="ml-10 space-y-3 rounded-lg border border-border p-4">
                   <div className="flex items-center gap-2.5">
                     <Skeleton className="size-8 rounded-full" />
                     <div className="space-y-1">
@@ -106,7 +106,7 @@ export default function ForumPostLoading() {
       {/* Kolom kanan: sidebar */}
       <div className="space-y-4">
         {/* Ringkasan */}
-        <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
+        <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
           <div className="flex items-center gap-2 border-b border-border pb-3">
             <Skeleton className="size-4" />
             <Skeleton className="h-4 w-28" />
@@ -120,7 +120,7 @@ export default function ForumPostLoading() {
         </div>
 
         {/* Weekly Hits */}
-        <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
+        <div className="space-y-3 rounded-lg border border-border bg-surface p-4">
           <Skeleton className="h-5 w-32 border-b border-border pb-3" />
           {[1, 2, 3].map((i) => (
             <div key={i} className="flex items-start gap-3">

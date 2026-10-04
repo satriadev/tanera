@@ -132,10 +132,8 @@ export function LocationForm({ location }: LocationFormProps) {
   return (
     <Card className="border-border bg-surface shadow-sm">
       <CardHeader className="border-b border-border/80 p-5 sm:p-6">
-        <CardTitle className="text-lg font-bold text-foreground sm:text-xl">
-          Lokasi & Radius Jelajah
-        </CardTitle>
-        <CardDescription className="text-xs text-muted-foreground sm:text-sm">
+        <CardTitle className="text-h3 text-foreground">Lokasi & Radius Jelajah</CardTitle>
+        <CardDescription className="text-caption text-muted-foreground sm:text-sm">
           Kelola titik penandaan panen, alamat pengantaran, dan jangkauan pencarian pangan
           lokal Anda.
         </CardDescription>
@@ -162,11 +160,11 @@ export function LocationForm({ location }: LocationFormProps) {
                 <div className="text-sm font-semibold text-foreground">
                   Titik Koordinat
                 </div>
-                <div className="mt-0.5 font-mono text-xs text-muted-foreground">
+                <div className="mt-0.5 font-mono text-caption text-muted-foreground">
                   Lat: {lat.toFixed(4)}, Lng: {lng.toFixed(4)}
                 </div>
                 {location.areaLabel && (
-                  <div className="mt-0.5 text-xs font-medium text-primary">
+                  <div className="mt-0.5 text-caption font-medium text-primary">
                     Area terdaftar: {location.areaLabel}
                   </div>
                 )}
@@ -178,7 +176,7 @@ export function LocationForm({ location }: LocationFormProps) {
                 type="button"
                 variant="secondary"
                 size="sm"
-                className="w-full text-xs sm:w-auto"
+                className="w-full text-caption sm:w-auto"
                 loading={isLocating}
                 disabled={isLocating}
                 onClick={handleGetCurrentLocation}
@@ -191,7 +189,7 @@ export function LocationForm({ location }: LocationFormProps) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="w-full text-xs text-muted-foreground sm:w-auto"
+                className="w-full text-caption text-muted-foreground sm:w-auto"
                 onClick={() => {
                   setValue("lat", Number((lat + 0.0012).toFixed(5)), {
                     shouldDirty: true,
@@ -208,7 +206,7 @@ export function LocationForm({ location }: LocationFormProps) {
           </div>
 
           {/* Banner Privasi Lokasi */}
-          <div className="flex items-start gap-2.5 rounded-lg border border-brand-100 bg-brand-50 p-3.5 text-xs text-brand-900">
+          <div className="flex items-start gap-2.5 rounded-lg border border-brand-100 bg-brand-50 p-3.5 text-caption text-brand-900">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
             <div>
               <strong className="font-semibold">Privasi Terjamin:</strong> Titik koordinat
@@ -261,10 +259,10 @@ export function LocationForm({ location }: LocationFormProps) {
           >
             <div className="space-y-4 rounded-lg border border-border bg-surface-muted p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+                <span className="text-caption font-medium text-muted-foreground sm:text-sm">
                   Jangkauan Maksimal
                 </span>
-                <span className="font-mono text-xl font-bold text-primary sm:text-2xl">
+                <span className="text-numeric text-h2 text-primary">
                   {radiusKm}{" "}
                   <span className="text-sm font-normal text-muted-foreground">km</span>
                 </span>
@@ -281,7 +279,7 @@ export function LocationForm({ location }: LocationFormProps) {
 
               {/* Preset Buttons */}
               <div className="space-y-1.5 pt-1">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <span className="text-caption font-medium uppercase tracking-wider text-muted-foreground">
                   Pilihan Cepat:
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -296,7 +294,7 @@ export function LocationForm({ location }: LocationFormProps) {
                         })
                       }
                       className={cn(
-                        "rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
+                        "rounded-lg px-3 py-1.5 text-caption font-medium transition-all",
                         radiusKm === km
                           ? "bg-primary text-primary-foreground shadow-sm"
                           : "border border-border bg-surface text-foreground hover:bg-surface-muted",
@@ -311,7 +309,7 @@ export function LocationForm({ location }: LocationFormProps) {
           </FormField>
 
           {/* Deskripsi Jangkauan */}
-          <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-muted p-3.5 text-xs text-foreground sm:text-sm">
+          <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-muted p-3.5 text-caption text-foreground sm:text-sm">
             <Compass className="mt-0.5 size-4 shrink-0 text-primary" />
             <p>{getRadiusDescription(radiusKm)}</p>
           </div>

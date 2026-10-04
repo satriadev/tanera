@@ -8,16 +8,16 @@ interface EmptyForumStateProps {
 
 export function EmptyForumState({ hasFilters }: EmptyForumStateProps) {
   return (
-    <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-border bg-surface/50 p-8 text-center sm:p-12">
+    <div className="flex min-h-[300px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-surface/50 p-8 text-center sm:p-12">
       <div className="flex size-12 items-center justify-center rounded-full bg-brand-50 text-primary">
         <MessagesSquare className="size-6" />
       </div>
 
-      <h3 className="mt-4 text-base font-bold text-foreground sm:text-lg">
+      <h3 className="mt-4 text-h3 text-foreground">
         {hasFilters ? "Tidak ada kiriman yang cocok" : "Belum ada diskusi di forum"}
       </h3>
 
-      <p className="mt-1.5 max-w-sm text-xs text-muted-foreground sm:text-sm">
+      <p className="mt-1.5 max-w-sm text-caption text-muted-foreground sm:text-sm">
         {hasFilters
           ? "Coba ubah filter atau kata kunci pencarian Anda untuk melihat topik diskusi lain."
           : "Mulai percakapan dengan membagikan tips bertani atau menanyakan kendala tanaman Anda."}

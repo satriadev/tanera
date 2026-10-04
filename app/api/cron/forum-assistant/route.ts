@@ -4,6 +4,7 @@ import {
   answerForumPost,
   listForumAssistantCandidates,
 } from "@/features/forum/server/queries";
+import { isFeatureEnabled } from "@/lib/ai/call";
 import { env } from "@/lib/config/env";
 import { isAuthorizedCronRequest } from "@/lib/cron";
 import { logger } from "@/lib/logger";
@@ -30,6 +31,11 @@ export async function GET(request: Request) {
   }
 
   const supabase = createAdminClient();
+  // Dicek di sini, bukan hanya di `callAi`: tiap kiriman mengklaim satu dari
+  // tiga upaya sebelum AI dipanggil, dan flag mati tidak boleh menghabiskannya.
+  if (!(await isFeatureEnabled("forum-assistant", supabase))) {
+    return NextResponse.json({ skipped: "feature_disabled" });
+  }
   const ids = await listForumAssistantCandidates(supabase);
   const counts = { answered: 0, skipped: 0, failed: 0 };
   for (const id of ids) {

@@ -61,12 +61,9 @@ const PROVIDER_LABEL: Record<string, string> = { bmkg: "BMKG", open_meteo: "Open
 
 /** Pengantaran yang belum punya saran — jaring pengaman harian. */
 export async function listDeliveriesNeedingAdvice(supabase: Supabase): Promise<string[]> {
-  const { data, error } = await supabase.rpc(
-    "logistics_advice_pending" as never,
-    {
-      p_limit: 20,
-    } as never,
-  );
+  const { data, error } = await supabase.rpc("logistics_advice_pending", {
+    p_limit: 20,
+  });
   if (error) {
     logger.error("logistics.pending gagal", { code: error.code });
     return [];
@@ -165,12 +162,9 @@ export async function generateLogisticsAdvice(
   supabase: Supabase,
   deliveryId: string,
 ): Promise<AdviceOutcome> {
-  const { data, error } = await supabase.rpc(
-    "logistics_advice_input" as never,
-    {
-      p_delivery_id: deliveryId,
-    } as never,
-  );
+  const { data, error } = await supabase.rpc("logistics_advice_input", {
+    p_delivery_id: deliveryId,
+  });
   const input = ((data as AdviceInput[] | null) ?? [])[0];
   if (error || !input) {
     if (error) logger.error("logistics.input gagal", { code: error.code });

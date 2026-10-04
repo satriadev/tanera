@@ -7,7 +7,9 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/guards";
 import { err, ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
-import { updateProfileSchema, updateLocationSchema } from "../schema";
+import { rpcErrorCode } from "@/lib/trade/helpers";
+
+import { blockUserSchema, updateProfileSchema, updateLocationSchema } from "../schema";
 
 /**
  * Memperbarui data profil pengguna.
@@ -95,4 +97,59 @@ export async function updateLocationSettings(
   revalidatePath("/beranda");
 
   return ok(true);
+}
+
+/**
+ * AUTH-10 — blokir pengguna lain. Dua arah: keduanya tidak dapat membuka
+ * obrolan, memulai transaksi, atau mengirim pesan baru (ditegakkan trigger).
+ */
+export async function blockUser(input: unknown): Promise<ActionResult> {
+  const user = await requireUser(); // 1
+
+  const parsed = blockUserSchema.safeParse(input); // 2
+  if (!parsed.success) return err("VALIDATION_FAILED");
+  const { userId } = parsed.data;
+
+  if (userId === user.id) return err("FORBIDDEN"); // 3
+  const supabase = await createClient();
+  const { data: target } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!target) return err("NOT_FOUND");
+
+  const { error } = await supabase // 4
+    .from("user_blocks")
+    .upsert(
+      { blocker_id: user.id, blocked_id: userId },
+      { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true },
+    );
+  if (error) return err(rpcErrorCode("profile.blockUser", error));
+
+  revalidatePath("/profil", "layout"); // 5
+  revalidatePath("/pengaturan/keamanan");
+  revalidatePath("/obrolan", "layout");
+  return ok();
+}
+
+export async function unblockUser(input: unknown): Promise<ActionResult> {
+  const user = await requireUser(); // 1
+
+  const parsed = blockUserSchema.safeParse(input); // 2
+  if (!parsed.success) return err("VALIDATION_FAILED");
+
+  // 3 — RLS hanya mengizinkan menghapus blokir milik sendiri.
+  const supabase = await createClient();
+  const { error } = await supabase // 4
+    .from("user_blocks")
+    .delete()
+    .eq("blocker_id", user.id)
+    .eq("blocked_id", parsed.data.userId);
+  if (error) return err(rpcErrorCode("profile.unblockUser", error));
+
+  revalidatePath("/profil", "layout"); // 5
+  revalidatePath("/pengaturan/keamanan");
+  revalidatePath("/obrolan", "layout");
+  return ok();
 }

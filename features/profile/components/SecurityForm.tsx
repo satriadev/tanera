@@ -72,10 +72,8 @@ export function SecurityForm({ email, emailVerified }: SecurityFormProps) {
       {/* Status Akun & Email Card */}
       <Card className="border-border bg-surface shadow-sm">
         <CardHeader className="border-b border-border/80 p-5 sm:p-6">
-          <CardTitle className="text-lg font-bold text-foreground sm:text-xl">
-            Status Autentikasi
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground sm:text-sm">
+          <CardTitle className="text-h3 text-foreground">Status Autentikasi</CardTitle>
+          <CardDescription className="text-caption text-muted-foreground sm:text-sm">
             Informasi email terdaftar dan tingkat keamanan akun Anda.
           </CardDescription>
         </CardHeader>
@@ -87,7 +85,7 @@ export function SecurityForm({ email, emailVerified }: SecurityFormProps) {
                 <Mail className="size-5" />
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">Email Utama</div>
+                <div className="text-caption text-muted-foreground">Email Utama</div>
                 <div className="font-mono text-sm font-semibold text-foreground">
                   {email || "Tidak ada email"}
                 </div>
@@ -96,12 +94,12 @@ export function SecurityForm({ email, emailVerified }: SecurityFormProps) {
 
             <div>
               {emailVerified ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-primary">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-caption font-medium text-primary">
                   <CheckCircle2 className="size-3.5" />
                   Email Terverifikasi
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-danger/30 bg-surface-muted px-3 py-1 text-xs font-medium text-danger">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-danger/30 bg-surface-muted px-3 py-1 text-caption font-medium text-danger">
                   <AlertTriangle className="size-3.5" />
                   Belum Terverifikasi
                 </span>
@@ -114,10 +112,8 @@ export function SecurityForm({ email, emailVerified }: SecurityFormProps) {
       {/* Ubah Password Card */}
       <Card className="border-border bg-surface shadow-sm">
         <CardHeader className="border-b border-border/80 p-5 sm:p-6">
-          <CardTitle className="text-lg font-bold text-foreground sm:text-xl">
-            Ubah Kata Sandi
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground sm:text-sm">
+          <CardTitle className="text-h3 text-foreground">Ubah Kata Sandi</CardTitle>
+          <CardDescription className="text-caption text-muted-foreground sm:text-sm">
             Gunakan kombinasi minimal 8 karakter dengan perpaduan huruf, angka, dan simbol
             untuk keamanan maksimal.
           </CardDescription>
@@ -169,7 +165,7 @@ export function SecurityForm({ email, emailVerified }: SecurityFormProps) {
               />
             </FormField>
 
-            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-muted p-3.5 text-xs text-muted-foreground">
+            <div className="flex items-start gap-2.5 rounded-lg border border-border bg-surface-muted p-3.5 text-caption text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div>
                 Setelah mengubah kata sandi, sesi login di perangkat Anda akan tetap

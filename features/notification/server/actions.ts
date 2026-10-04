@@ -82,7 +82,10 @@ export async function updateNotificationPreference(
     .upsert(
       {
         user_id: user.id,
-        [parsed.data.key]: parsed.data.enabled,
+        // Satu kolom boolean sesuai kunci yang tervalidasi Zod.
+        ...({ [parsed.data.key]: parsed.data.enabled } as Partial<
+          Record<typeof parsed.data.key, boolean>
+        >),
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id" },

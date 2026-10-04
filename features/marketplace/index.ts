@@ -14,6 +14,8 @@ export {
   getSearchOrigin,
   getPriceRange,
   listCategories,
+  listLatestPublicListings,
+  listCoverageAreas,
 } from "./server/queries";
 export type { SearchOrigin } from "./server/queries";
 export { startPurchaseNegotiation, startInquiry } from "./server/actions";

@@ -8,6 +8,7 @@ import { serverEnv } from "@/lib/config/env";
 import { serviceFee } from "@/lib/money";
 import { err, ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
+import { nullableArg } from "@/lib/supabase/rpcArgs";
 import { rpcErrorCode } from "@/lib/trade/helpers";
 
 import { barterSelectionSchema, submitBarterOfferSchema } from "../schema";
@@ -103,16 +104,16 @@ export async function submitBarterOffer(
     p_requested_value_total: assessment.requestedTotal,
     p_offered_value_total: assessment.offeredTotal,
     p_recommendation_kind: recommendation?.kind ?? "none",
-    p_recommendation: recommendation ?? null,
+    p_recommendation: nullableArg(recommendation),
     p_balance_amount: balanceAmount,
-    p_balance_payer: data.balance?.payer ?? null,
+    p_balance_payer: nullableArg(data.balance?.payer),
     p_service_fee:
       balanceAmount > 0
         ? serviceFee(balanceAmount, serverEnv.PLATFORM_SERVICE_FEE_PERCENT)
         : 0,
     p_warning_acknowledged: data.warningAcknowledged,
     p_arbiter_model: "rules",
-    p_message: data.message || null,
+    p_message: data.message || undefined,
   });
   const row = (rows as { transaction_id: string; thread_id: string }[] | null)?.[0];
   if (error || !row) {

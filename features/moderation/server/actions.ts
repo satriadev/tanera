@@ -8,7 +8,7 @@ import { logger } from "@/lib/logger";
 import { err, ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
 
-import { createReportSchema, resolveReportSchema } from "../schema";
+import { createReportSchema, resolveReportSchema, setFeatureFlagSchema } from "../schema";
 
 /**
  * Menutup laporan: ditindaklanjuti atau diabaikan, selalu dengan alasan.
@@ -79,5 +79,39 @@ export async function createReport(input: unknown): Promise<ActionResult> {
   }
 
   revalidatePath("/admin/laporan"); // 5
+  return ok();
+}
+
+/**
+ * Menyalakan/mematikan satu feature flag — SPEC.md §4.5, §10.7. Berlaku
+ * seketika untuk `callAi` tanpa deploy ulang.
+ */
+export async function setFeatureFlag(input: unknown): Promise<ActionResult> {
+  const user = await requireRole("moderator"); // 1 + 3 (peran)
+
+  const parsed = setFeatureFlagSchema.safeParse(input); // 2
+  if (!parsed.success) {
+    return err("VALIDATION_FAILED", z.flattenError(parsed.error).fieldErrors);
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase // 4
+    .from("feature_flags")
+    .update({ enabled: parsed.data.enabled })
+    .eq("key", parsed.data.key)
+    .select("key");
+
+  if (error) {
+    logger.error("moderation.setFeatureFlag gagal", { code: error.code });
+    return err("UNKNOWN");
+  }
+  if (data.length === 0) return err("NOT_FOUND");
+
+  logger.info("moderation.setFeatureFlag", {
+    key: parsed.data.key,
+    enabled: parsed.data.enabled,
+    by: user.id,
+  });
+  revalidatePath("/admin/flag"); // 5
   return ok();
 }

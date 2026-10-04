@@ -246,7 +246,7 @@ function DiseaseDiagnosisPanel({ diagnosis }: { diagnosis: DiagnosisDetail }) {
                 className="rounded-md border border-border bg-surface p-3"
               >
                 <div className="flex items-start gap-2">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary text-caption font-medium text-primary-foreground">
                     {step.order}
                   </span>
                   <div className="flex-1 space-y-1">

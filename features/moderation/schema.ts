@@ -13,9 +13,7 @@ export type ResolveReportInput = z.infer<typeof resolveReportSchema>;
 
 export const createReportSchema = z.object({
   targetType: z.enum(["listing", "forum_post", "forum_comment", "user"]),
-  // Bukan z.uuid(): katalog tiruan memakai ID seperti `lst-01-cabai-rawit`;
-  // database tetap menolak ID yang bukan UUID.
-  targetId: z.string().min(1).max(64),
+  targetId: z.uuid(),
   reason: z
     .string()
     .trim()
@@ -23,3 +21,9 @@ export const createReportSchema = z.object({
     .max(500, "Alasan maksimal 500 karakter"),
 });
 export type CreateReportInput = z.infer<typeof createReportSchema>;
+
+export const setFeatureFlagSchema = z.object({
+  key: z.string().trim().min(1).max(64),
+  enabled: z.boolean(),
+});
+export type SetFeatureFlagInput = z.infer<typeof setFeatureFlagSchema>;

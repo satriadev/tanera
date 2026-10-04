@@ -11,6 +11,7 @@ import {
   getPurchaseListing,
   getTransactionForThread,
 } from "@/features/transaction";
+import { BLOCK_EXEMPT_TRANSACTION_STATUSES, getBlockStatus } from "@/features/profile";
 import { requireOnboardedPage } from "@/lib/auth/guards";
 
 export const metadata: Metadata = {
@@ -45,6 +46,18 @@ export default async function ChatRoomPage({
     finished && isBuyer ? await getPurchaseListing(thread.listing.id) : null;
   const canBarter = finished && isBuyer && thread.listing.tradeMode !== "sell";
 
+  // AUTH-10: transaksi yang sudah melewati kesepakatan terkunci tetap boleh
+  // berkoordinasi; selebihnya obrolan dan transaksi baru tertutup.
+  const block = await getBlockStatus(thread.counterpart.id);
+  const blocked =
+    block.either &&
+    !(transaction && BLOCK_EXEMPT_TRANSACTION_STATUSES.includes(transaction.status));
+  const blockedNotice = blocked
+    ? block.byMe
+      ? `Anda memblokir ${thread.counterpart.fullName}. Buka blokir dari halaman profilnya untuk kembali berkirim pesan.`
+      : `Anda tidak dapat berkirim pesan atau bertransaksi dengan ${thread.counterpart.fullName}.`
+    : null;
+
   const aside = (
     <>
       <ChatListingCard listing={thread.listing} />
@@ -72,7 +85,7 @@ export default async function ChatRoomPage({
         </>
       ) : null}
 
-      {finished && isBuyer && (purchase || canBarter) ? (
+      {!blocked && finished && isBuyer && (purchase || canBarter) ? (
         <section
           aria-label="Mulai transaksi"
           className="space-y-3 rounded-lg border border-border bg-surface p-4"
@@ -103,5 +116,5 @@ export default async function ChatRoomPage({
     </>
   );
 
-  return <ChatRoom thread={thread} aside={aside} />;
+  return <ChatRoom thread={thread} aside={aside} blockedNotice={blockedNotice} />;
 }

@@ -207,7 +207,7 @@ export function MarketplaceMap({
                 <h4 className="line-clamp-2 text-sm font-semibold text-foreground">
                   {selectedItem.title}
                 </h4>
-                <div className="flex items-baseline justify-between text-xs">
+                <div className="flex items-baseline justify-between text-caption">
                   {selectedItem.tradeMode === "barter" ? (
                     <span className="font-medium text-barter">Barter</span>
                   ) : selectedItem.pricePerUnit !== null ? (
@@ -222,7 +222,7 @@ export function MarketplaceMap({
               </div>
               <Link
                 href={`/jelajah/${selectedItem.id}`}
-                className="inline-flex w-full items-center justify-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                className="inline-flex w-full items-center justify-center gap-1 rounded-md bg-primary px-3 py-1.5 text-caption font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
                 onClick={() => setSelectedId(null)}
               >
                 <span>Lihat Detail</span>

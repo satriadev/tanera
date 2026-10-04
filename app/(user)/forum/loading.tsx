@@ -13,7 +13,7 @@ export default function ForumLoading() {
       </div>
 
       {/* Filter Bar Skeleton */}
-      <div className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+      <div className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
         <div className="flex gap-2">
           <Skeleton className="h-8 w-24 rounded-lg" />
           <Skeleton className="h-8 w-32 rounded-lg" />
@@ -33,7 +33,7 @@ export default function ForumLoading() {
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-5"
+              className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-5"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -63,7 +63,7 @@ export default function ForumLoading() {
 
         {/* Sidebar Skeleton */}
         <div className="space-y-6">
-          <div className="space-y-4 rounded-xl border border-border bg-surface p-4 sm:p-5">
+          <div className="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-5">
             <Skeleton className="h-6 w-32" />
             <Skeleton className="h-4 w-48" />
             <div className="space-y-3 pt-2">

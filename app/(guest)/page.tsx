@@ -4,13 +4,13 @@ import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone, Quote } from "lucide-react";
 
 import { CoverageMapPanel } from "@/components/shared/CoverageMapPanel";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { ImageSlot, LogoSlot } from "@/components/shared/ImageSlot";
 import { ListingPreviewCard } from "@/components/shared/ListingPreviewCard";
 import { Button } from "@/components/ui/Button";
 import {
   about,
   contactInfo,
-  coverageAreas,
   features,
   hero,
   heroTitlePlain,
@@ -21,7 +21,7 @@ import {
   safeguards,
   testimonials,
 } from "@/lib/content/landing";
-import { sampleListings } from "@/lib/content/sampleListings";
+import { listCoverageAreas, listLatestPublicListings } from "@/features/marketplace";
 import { siteConfig } from "@/lib/config/site";
 import { cn } from "@/lib/utils";
 
@@ -143,7 +143,12 @@ function FeatureBand({
   );
 }
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const [latestListings, coverageAreas] = await Promise.all([
+    listLatestPublicListings(6),
+    listCoverageAreas(8),
+  ]);
+
   // Mitra dan cerita warga masih dummy. Bagiannya hilang sendiri bila
   // arraynya dikosongkan, jadi markup tidak perlu disentuh saat diganti.
   const visiblePartners = partners;
@@ -279,11 +284,18 @@ export default function LandingPage() {
         title="Yang sedang tersedia di sekitar"
         lead="Jarak yang tampil adalah perkiraan — alamat tidak pernah ditampilkan."
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sampleListings.map((listing) => (
-            <ListingPreviewCard key={listing.id} listing={listing} />
-          ))}
-        </div>
+        {latestListings.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {latestListings.map((listing) => (
+              <ListingPreviewCard key={listing.id} listing={listing} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="Belum ada panen yang ditawarkan"
+            description="Jadilah warga pertama yang membagikan hasil kebunnya."
+          />
+        )}
 
         <div className="mt-10">
           <Button asChild size="lg">
@@ -305,11 +317,16 @@ export default function LandingPage() {
       >
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div className="h-[440px] overflow-hidden rounded-lg border border-border">
-            <CoverageMapPanel />
+            <CoverageMapPanel areas={coverageAreas} />
           </div>
 
           <div className="space-y-4">
-            <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
+            {coverageAreas.length === 0 ? (
+              <p className="rounded-lg border border-border bg-surface px-4 py-3.5 text-sm text-muted-foreground">
+                Belum ada area dengan panen aktif.
+              </p>
+            ) : null}
+            <ul className="divide-y divide-border rounded-lg border border-border bg-surface empty:hidden">
               {coverageAreas.map((area) => (
                 <li
                   key={area.area}

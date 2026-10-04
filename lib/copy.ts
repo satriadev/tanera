@@ -24,6 +24,9 @@ export const AI_DISCLAIMERS = {
 
   logisticsAdvice:
     "Saran ini dibuat AI dari prakiraan cuaca dan jenis barang Anda. Gunakan penilaian Anda sendiri untuk kondisi di lapangan.",
+
+  listingQuality:
+    "Saran ini dibuat AI dari foto Anda dan bisa saja kurang tepat. Deskripsi listing tidak berubah kecuali Anda memakainya.",
 } as const;
 
 export const AI_LABELS = {
@@ -32,6 +35,7 @@ export const AI_LABELS = {
   forumAssistant: "Jawaban AI",
   barterArbiter: "Penilaian AI",
   logisticsAdvice: "Saran AI",
+  listingQuality: "Saran Foto AI",
 } as const;
 
 /** Teks saat integrasi gagal — SPEC.md §9.10. */

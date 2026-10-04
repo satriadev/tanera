@@ -1,12 +1,17 @@
 import "server-only";
 
+import type { BadgeCode } from "@/types/domain";
+
 import { createClient } from "@/lib/supabase/server";
 import { logger } from "@/lib/logger";
 import {
   mapRowToListingSummary,
   mapRowToListingDetail,
+  mapRowToListingPreview,
   mapRowToMapItem,
 } from "./mappers";
+import type { CoverageArea } from "@/components/shared/CoverageMap";
+import type { ListingPreview } from "@/components/shared/ListingPreviewCard";
 import type { PriceRange } from "@/components/shared/PriceEstimate";
 import { AppError } from "@/lib/errors";
 import type {
@@ -180,7 +185,8 @@ export async function getListingDetail(
           full_name,
           avatar_url,
           trust_score,
-          area_label
+          area_label,
+          completed_transactions
         )
       `,
       )
@@ -202,12 +208,52 @@ export async function getListingDetail(
       return null;
     }
 
-    return mapRowToListingDetail({
+    const detail = mapRowToListingDetail({
       ...data,
       category: Array.isArray(data.category) ? data.category[0] : data.category,
       images: data.listing_images ?? [],
       supplier: supplierObj,
     });
+    if (!supplierObj) return detail;
+
+    // MKT-07 / SPEC §9.9: lencana dan ulasan penjual. Ulasan disaring per
+    // penjual, bukan per listing — `transactions` hanya terbaca pihaknya.
+    const [badgesRes, reviewsRes] = await Promise.all([
+      supabase.from("user_badges").select("badge_code").eq("user_id", supplierObj.id),
+      supabase
+        .from("reviews")
+        .select("id, reviewer_id, honesty_rating, quality_rating, body, created_at")
+        .eq("reviewee_id", supplierObj.id)
+        .order("created_at", { ascending: false })
+        .limit(5),
+    ]);
+    const reviews = reviewsRes.data ?? [];
+    const reviewerIds = [...new Set(reviews.map((r) => r.reviewer_id))];
+    const { data: reviewers } = reviewerIds.length
+      ? await supabase
+          .from("profiles")
+          .select("id, full_name, avatar_url")
+          .in("id", reviewerIds)
+      : { data: [] };
+
+    return {
+      ...detail,
+      supplier: {
+        ...detail.supplier,
+        badges: (badgesRes.data ?? []).map((b) => b.badge_code as BadgeCode),
+      },
+      reviews: reviews.map((r) => {
+        const reviewer = reviewers?.find((p) => p.id === r.reviewer_id);
+        return {
+          id: r.id,
+          buyerName: reviewer?.full_name ?? "Pembeli",
+          buyerAvatarUrl: reviewer?.avatar_url ?? null,
+          rating: Math.round((r.honesty_rating + r.quality_rating) / 2),
+          comment: r.body,
+          createdAt: r.created_at,
+        };
+      }),
+    };
   } catch (err) {
     if (err instanceof AppError) throw err;
     logger.error("marketplace.getListingDetail pengecualian", {
@@ -260,4 +306,44 @@ export async function getPriceRange(categoryId: string): Promise<PriceRange | nu
   } catch {
     return null;
   }
+}
+
+/**
+ * Panen terkini untuk landing — lewat `latest_public_listings()`, dapat
+ * dibaca pengunjung anonim. Pengunjung tidak punya titik, jadi tanpa jarak.
+ *
+ * Landing tidak boleh gagal karena database: error dicatat lalu bagian itu
+ * menampilkan keadaan kosong.
+ */
+export async function listLatestPublicListings(limit = 6): Promise<ListingPreview[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("latest_public_listings", {
+    p_limit: limit,
+  });
+
+  if (error) {
+    logger.error("marketplace.listLatestPublicListings gagal", { code: error.code });
+    return [];
+  }
+  return data.map(mapRowToListingPreview);
+}
+
+/**
+ * Sebaran listing aktif per label area — lewat `coverage_areas()`.
+ * Titiknya rata-rata koordinat yang sudah ter-snap, bukan alamat.
+ */
+export async function listCoverageAreas(limit = 8): Promise<CoverageArea[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("coverage_areas", { p_limit: limit });
+
+  if (error) {
+    logger.error("marketplace.listCoverageAreas gagal", { code: error.code });
+    return [];
+  }
+  return data.map((row) => ({
+    area: row.area_label,
+    lat: row.approx_lat,
+    lng: row.approx_lng,
+    listings: row.listing_count,
+  }));
 }
