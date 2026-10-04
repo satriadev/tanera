@@ -1,0 +1,24 @@
+# Akhir baris diseragamkan LF — di dalam repo maupun di working tree.
+#
+# Tanpa berkas ini, `core.autocrlf=true` (bawaan Git for Windows) menulis CRLF
+# saat checkout, sementara Prettier dipaku `endOfLine: "lf"` di .prettierrc.
+# Akibatnya `npm run verify` — gerbang sebelum push — gagal di hampir seluruh
+# berkas pada klon baru di Windows, padahal tidak ada yang salah dengan kodenya.
+*               text=auto eol=lf
+
+# Berkas biner: jangan pernah dinormalkan.
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.webp          binary
+*.avif          binary
+*.ico           binary
+*.woff          binary
+*.woff2         binary
+*.ttf           binary
+*.otf           binary
+*.pdf           binary
+
+# package-lock.json: tampilkan sebagai berkas biner saat diff agar riwayat
+# tidak tertimbun ribuan baris yang tidak dibaca siapa pun.
+package-lock.json  -diff
