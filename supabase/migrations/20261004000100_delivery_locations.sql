@@ -124,7 +124,7 @@ declare
   v_mover uuid;
   v_order_current integer;
   v_order_target integer;
-  v_point geography := public.delivery_point_from_input(p_lat, p_lng);
+  v_point extensions.geography := public.delivery_point_from_input(p_lat, p_lng);
 begin
   select * into v_delivery from public.deliveries where id = p_delivery_id for update;
   if not found then
@@ -253,7 +253,7 @@ declare
   v_delivery public.deliveries;
   v_tx public.transactions;
   v_mover uuid;
-  v_point geography := public.delivery_point_from_input(p_lat, p_lng);
+  v_point extensions.geography := public.delivery_point_from_input(p_lat, p_lng);
   v_id bigint;
 begin
   if v_point is null then
