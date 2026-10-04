@@ -4,7 +4,7 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireUser } from "@/lib/auth/guards";
 import { err, ok, type ActionResult } from "@/lib/result";
 import { createClient } from "@/lib/supabase/server";
 import { updateProfileSchema, updateLocationSchema } from "../schema";
@@ -14,7 +14,7 @@ import { updateProfileSchema, updateLocationSchema } from "../schema";
  */
 export async function updateProfile(input: unknown): Promise<ActionResult<boolean>> {
   // 1. Autentikasi
-  const user = await requireVerifiedUser();
+  const user = await requireUser();
 
   // 2. Validasi
   const parsed = updateProfileSchema.safeParse(input);
@@ -55,7 +55,7 @@ export async function updateLocationSettings(
   input: unknown,
 ): Promise<ActionResult<boolean>> {
   // 1. Autentikasi
-  const user = await requireVerifiedUser();
+  const user = await requireUser();
 
   // 2. Validasi
   const parsed = updateLocationSchema.safeParse(input);
@@ -63,7 +63,7 @@ export async function updateLocationSettings(
     return err("VALIDATION_FAILED", parsed.error.flatten().fieldErrors);
   }
 
-  const { lat, lng, address, radiusKm } = parsed.data;
+  const { lat, lng, areaLabel, address, radiusKm } = parsed.data;
 
   // 4. Mutasi: simpan lokasi presisi via RPC
   const supabase = await createClient();
@@ -80,6 +80,7 @@ export async function updateLocationSettings(
   const { error: profileError } = await supabase
     .from("profiles")
     .update({
+      area_label: areaLabel,
       search_radius_m: Math.round(radiusKm * 1000),
     })
     .eq("id", user.id);

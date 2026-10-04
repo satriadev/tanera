@@ -67,6 +67,7 @@ export function OnboardingWizard({
       username: initialUsername,
       lat: -6.2088,
       lng: 106.8456,
+      areaLabel: "",
       address: "",
       radiusKm: 5,
     },
@@ -113,7 +114,7 @@ export function OnboardingWizard({
     if (step === 1) {
       isValid = await trigger(["fullName", "username"]);
     } else if (step === 2) {
-      isValid = await trigger(["lat", "lng", "address"]);
+      isValid = await trigger(["lat", "lng", "areaLabel", "address"]);
     }
 
     if (isValid) {
@@ -364,6 +365,22 @@ export function OnboardingWizard({
                   perkiraan area dengan pengaburan ±300 meter.
                 </div>
               </div>
+
+              <FormField
+                id="areaLabel"
+                label="Nama Area"
+                required
+                help="Kelurahan dan kota, mis. Cicaheum, Bandung. Hanya ini yang terlihat publik."
+                error={errors.areaLabel?.message}
+              >
+                <Input
+                  id="areaLabel"
+                  placeholder="Contoh: Cicaheum, Bandung"
+                  autoComplete="address-level3"
+                  invalid={!!errors.areaLabel}
+                  {...register("areaLabel")}
+                />
+              </FormField>
 
               <FormField
                 id="address"

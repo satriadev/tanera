@@ -29,7 +29,7 @@ export async function completeOnboarding(input: unknown): Promise<ActionResult<b
     return err("VALIDATION_FAILED", parsed.error.flatten().fieldErrors);
   }
 
-  const { fullName, username, lat, lng, address, radiusKm } = parsed.data;
+  const { fullName, username, lat, lng, areaLabel, address, radiusKm } = parsed.data;
   const normalizedUsername = username.toLowerCase();
 
   const supabase = await createClient();
@@ -69,6 +69,7 @@ export async function completeOnboarding(input: unknown): Promise<ActionResult<b
     .update({
       full_name: fullName,
       username: normalizedUsername,
+      area_label: areaLabel,
       search_radius_m: Math.round(radiusKm * 1000),
       onboarded_at: new Date().toISOString(),
     })

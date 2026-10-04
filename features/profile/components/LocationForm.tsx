@@ -20,6 +20,7 @@ import { RADIUS_PRESETS } from "../constants";
 import type { UserLocationDetail } from "../types";
 
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import {
   Card,
@@ -55,6 +56,7 @@ export function LocationForm({ location }: LocationFormProps) {
     defaultValues: {
       lat: location.lat,
       lng: location.lng,
+      areaLabel: location.areaLabel ?? "",
       address: location.addressDetail,
       radiusKm: location.radiusKm,
     },
@@ -215,6 +217,23 @@ export function LocationForm({ location }: LocationFormProps) {
               dibagikan ke mitra transaksi setelah kesepakatan transaksi terkunci.
             </div>
           </div>
+
+          {/* Nama area publik — AUTH-05 */}
+          <FormField
+            id="areaLabel"
+            label="Nama Area"
+            required
+            help="Kelurahan dan kota, mis. Cicaheum, Bandung. Hanya ini yang terlihat publik."
+            error={errors.areaLabel?.message}
+          >
+            <Input
+              id="areaLabel"
+              placeholder="Contoh: Cicaheum, Bandung"
+              autoComplete="address-level3"
+              invalid={!!errors.areaLabel}
+              {...register("areaLabel")}
+            />
+          </FormField>
 
           {/* Alamat Lengkap */}
           <FormField

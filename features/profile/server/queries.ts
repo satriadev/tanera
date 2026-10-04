@@ -1,12 +1,12 @@
 import "server-only";
 
-import { requireVerifiedUser } from "@/lib/auth/guards";
+import { requireUser } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { AppError } from "@/lib/errors";
 import type { UserProfileDetail, UserLocationDetail } from "../types";
 
 export async function getOwnProfile(): Promise<UserProfileDetail> {
-  const user = await requireVerifiedUser();
+  const user = await requireUser();
   const supabase = await createClient();
 
   const { data: profile, error } = await supabase
@@ -40,7 +40,7 @@ export async function getOwnProfile(): Promise<UserProfileDetail> {
 }
 
 export async function getOwnLocationSettings(): Promise<UserLocationDetail> {
-  const user = await requireVerifiedUser();
+  const user = await requireUser();
   const supabase = await createClient();
 
   // Ambil lokasi presisi milik sendiri via RPC get_own_location

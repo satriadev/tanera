@@ -29,6 +29,16 @@ export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export const updateLocationSchema = z.object({
   lat: z.number().min(-90).max(90, "Koordinat latitude tidak valid"),
   lng: z.number().min(-180).max(180, "Koordinat longitude tidak valid"),
+  /**
+   * Label area publik (AUTH-05): satu-satunya keterangan lokasi yang dilihat
+   * orang lain, mis. "Cicaheum, Bandung". Bukan alamat.
+   */
+  areaLabel: z
+    .string()
+    .trim()
+    .min(3, "Tulis nama kelurahan atau area, minimal 3 karakter")
+    .max(60, "Nama area maksimal 60 karakter")
+    .regex(/^[^0-9]*$/, "Tulis nama area saja, tanpa nomor rumah atau RT/RW"),
   address: z
     .string()
     .trim()
