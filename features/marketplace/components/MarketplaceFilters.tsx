@@ -6,7 +6,7 @@ import { SlidersHorizontal, RotateCcw, Search, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Slider } from "@/components/ui/Slider";
+import { Slider } from "@/components/ui/slider";
 import {
   Select,
   SelectContent,
@@ -21,7 +21,7 @@ import {
   SheetTitle,
   SheetTrigger,
   SheetFooter,
-} from "@/components/ui/Sheet";
+} from "@/components/ui/sheet";
 import { DEFAULT_SEARCH_RADIUS_KM, MAX_SEARCH_RADIUS_KM } from "@/lib/config/constants";
 import type { MarketplaceSearchParams, MarketplaceSort } from "../types";
 
